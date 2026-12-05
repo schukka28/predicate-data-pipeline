@@ -1,0 +1,128 @@
+# Three task-shaped retrieval models for 510(k) predicate search
+
+An isolated runner, kept apart from `fdasearch/scripts/`:
+- It reads the v2 bundle (`gs://coms4705-510k-data-515500/v2/`).
+- It trains three models built on fully open base models.
+- It picks every setting on dev, then scores test once.
+- The evaluation code is the parity-tested copy from `fdasearch/bge_m3_ft/` (`evallib.py`, identical to `run_baselines.py`).
+
+## Why these designs
+
+TF-IDF beats every off-the-shelf dense model on this task. That includes bge-m3, EmbeddingGemma, Qwen3 and fine-tuned bge-base: on dev, TF-IDF's primary Hit@10 is 76.1, against 68–75 for the dense models.
+
+The data shows why:
+- **Text reuse.** A 510(k) summary re-uses its predicates' wording, such as the indications for use and the device description.
+- **Named predicates.** About 24% of subjects name their primary predicate verbatim; the K-number is removed, but the name stays.
+- **Short documents.** The median is 226 words and the 95th percentile is about 850 tokens. Long context is not the bottleneck: exact, token-level overlap is, and a single pooled vector blurs it.
+
+Each design keeps a strong open embedding model and adds a way to use that overlap:
+
+| design | base (licence, openness) | what is added | why it should help here |
+|---|---|---|---|
+| `splade` | opensearch-neural-sparse-encoding-v2-distill (Apache-2.0, 67M) | A learned **sparse head**: SPLADE, `w_v = max_t log(1+ReLU(MLM logit))`, scored by dot product over a 30k vocabulary. Long texts are cut into 512-token windows and max-pooled, which is SPLADE's own pooling over the whole text. | Weighted exact term matching like TF-IDF, but the weights are learned for this task, and the model can add related terms (vocabulary expansion). |
+| `nomic_li` | nomic-embed-text-v1.5 (Apache-2.0; weights, code and training data open; 137M; trained context 2,048) | A **late-interaction head** next to the dense head: each token also gets a 128-d vector. **MaxSim** matches each query token to its best document token. Score = `(1-w)·cos + w·MaxSim`, trained jointly; `w` is chosen on dev. | Token-level matching catches re-used phrases and device names that mean pooling averages away, while the dense part keeps the semantics. It reads up to 1,024 tokens, which covers about 98% of documents, where bge-base reads only 512. |
+| `f2llm` | F2LLM-v2-0.6B (Apache-2.0; weights, data and code released; Qwen3 decoder) | Full fine-tune with last-token pooling and a **task instruction** on the query side. The instruction (generic or task-specific) is chosen zero-shot on dev. | The strongest open decoder embedder that fits a full fine-tune on one 24 GB L4. Its 1,024-token window covers whole documents. |
+
+The final stage fuses the models by RRF (k = 60, as in `run_baselines.py`). It considers every subset of {TF-IDF and the three selected models}, and the subset is chosen on dev.
+
+## Shared training recipe
+
+- **Rows:** one per (train subject, in-corpus cited predicate), about 47.8k per epoch, each with one TF-IDF hard negative. The hard negatives:
+  - come from TF-IDF ranks 6–30 among the subject's own candidates;
+  - are never a device the subject cites;
+  - never have the same text or device name as one of its predicates.
+- **Loss:** InfoNCE against every document in the batch, 64 subjects and 128 documents.
+  - **False negatives are masked:** a document is not counted as a negative for a subject that cites it. Many subjects share predicates, so without the mask a batch often teaches that a true predicate is wrong.
+  - **SPLADE** adds FLOPS sparsity regularisation, ramped in over the first third of training.
+  - **nomic_li** sums three InfoNCE terms: dense, MaxSim and their average.
+- **GradCache** gives full-batch gradients with the memory of one mini-batch. The largest mini-batch that fits is measured on the longest rows before training.
+- **Optimisation:**
+  - AdamW, 10% warmup then linear decay, weight decay 0.01, gradient clipping at 1.0, bf16 autocast with fp32 weights, seed 4705.
+  - Learning rates: SPLADE 2e-5, nomic 2e-5 with 2e-4 for the new head, F2LLM 1e-5.
+  - 3 epochs, with a checkpoint after each.
+
+## Protocol (no test number exists until every choice is made)
+
+| step | data | decided |
+|---|---|---|
+| train | train split (2010–2023) | weights |
+| validate | dev split (2024) | epoch (1–3) and the inference option for each design (SPLADE: windows or first 512 tokens; nomic: `w` ∈ {0, .25, .5, .75, 1}; F2LLM: instruction), plus the fusion subset |
+| test | test split (2025 to Oct 2026) | nothing: scored once, after selection |
+
+**Selection rule, fixed in code before any run:**
+- The highest dev primary Hit@10 wins.
+- Ties go to dev Recall@10, then to fewer epochs, then to the default option.
+
+**Leakage guards, asserted:** every training document predates its subject, the split windows do not overlap, and no dev or test subject is trained on.
+
+## Gates (before GPU time is spent on training)
+
+1. **TF-IDF parity.** TF-IDF must reproduce the published v2 dev numbers to 1e-4, or the run exits. This proves the corpus, candidates and metrics are the same.
+2. **Zero-shot checks.**
+   - nomic must not be more than 3 points below the published Ollama `nomic-embed-text` dev numbers, which used the same prefixes. The check is one-sided: a different runtime can differ slightly, but a loading or pooling bug shows as a clear drop.
+   - SPLADE and F2LLM must reach a dev Recall@10 of at least 0.40; a broken pipeline scores near 0.
+3. **Smoke test.** Real AdamW steps on the longest rows find the largest mini-batch that fits. Then seconds per step are measured and a save → reload round trip is checked.
+
+A design that fails a gate, runs out of time or crashes is recorded and skipped, and the other designs still finish. Before each training run, the projected time is checked against the budget: if needed it trains fewer epochs (at least 2) rather than overrun.
+
+## Verified locally (CPU, real base models)
+
+- `tests/test_designs.py`: each encoder matches an independent reference implementation.
+  - SPLADE vs sentence-transformers `SparseEncoder`: diff 0.
+  - F2LLM vs sentence-transformers last-token pooling: diff 1.5e-8.
+  - nomic, through a transformers-5 compatibility shim, vs nomic's official ONNX export: diff 2e-7.
+  - MaxSim vs brute force: matches.
+  - Window pooling vs manually built windows: matches.
+  - Save → load: exact for all three.
+- `tests/test_train.py`:
+  - GradCache equals full-batch backprop for all three designs (relative gradient difference about 2e-6).
+  - Dropout is replayed deterministically.
+  - Batching is reproducible and collision-free.
+  - The false-negative mask is exact.
+  - The loss falls under optimisation.
+- **Real v2 data, data and TF-IDF stages:**
+  - TF-IDF reproduces the published dev numbers exactly (difference 0.0 on every gate metric, with and without the candidate filter);
+  - hard negatives are mined for all 25,847 train subjects;
+  - 47,836 training rows pass the leakage assertions and form 748 collision-free batches per epoch.
+- **Gates:** each fails and passes when it should. On the small bundle, with references crafted for the test:
+  - TF-IDF against the full-data reference exits with code 3;
+  - nomic 0.10 below its reference is rejected, and 0.02 below passes;
+  - the tiny random F2LLM fails the 0.40 floor;
+  - a failed design's later stages are skipped while the other designs continue.
+- **End to end:** `runner.py` on a small real bundle (`tests/make_fixtures.py`) runs every stage for all three designs. The F2LLM in that run is a tiny random Qwen3 with the real tokenizer, because a full fine-tune doesn't fit a 15 GB CPU box.
+- `tests/sim_startup.sh`: the real `vm/startup.sh` against a fake bucket. It checks:
+  - a GPU failure exits cleanly and deletes the VM;
+  - a CPU run publishes every design without overwriting planted objects.
+- **Infrastructure probe:** a real L4 VM with no external IP:
+  - driver 580, and torch 2.14.1+cu130 sees CUDA;
+  - the offline venv and wheel install work from the bucket;
+  - the VM deletes itself.
+
+## Running
+
+The project forbids external IPs, so the VM has no internet:
+- It runs in us-central1, whose subnet has Private Google Access.
+- It installs everything from `gs://BUCKET/runs/emb-designs/staging/`, built once by `vm/stage.sh`, and checks it against sha256 manifests.
+
+```bash
+PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 vm/launch.sh
+```
+
+- **Hardware:** one g2-standard-8 (1× L4, about $0.85/h).
+- **Runtime:** designs run in sequence: splade → nomic_li → f2llm → ensemble.
+- **Budget:** 20 h, with the VM deleted after 24 h regardless. The expected runtime is well under that.
+- **Logs:** `runs/emb-designs/RUN/vm.log`, synced every 5 min.
+
+## Outputs (bucket, never overwriting)
+
+- **Models:** `models/splade-v2-distill-ft/`, `models/nomic-li-ft/` and `models/f2llm-v2-0.6b-ft/`. A `-RUN` suffix is added if a name is taken.
+  - Each folder contains `train_config.json`.
+  - The SPLADE and F2LLM folders load with sentence-transformers (`SparseEncoder` / `SentenceTransformer`).
+  - nomic_li's dense part loads the same way; its `li_head.pt` holds the late-interaction head.
+- **Dev results:** `results/ft_<design>.json` and `results/zeroshot_<design>.json`, in the layout of `results/ft_bge.json`.
+- **Test results:** the same files with a `_test` suffix.
+- **`results/emb_designs/`:**
+  - per-design results;
+  - `REPORT.md` with the test and dev tables, the panel and same-code breakdowns, and the dev selection tables;
+  - `metrics.csv` with the `run_baselines.py` columns and bootstrap CIs;
+  - per-query ranks, the selection records, training logs and stage states.
