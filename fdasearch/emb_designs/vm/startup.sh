@@ -54,7 +54,7 @@ push_logs() {
 PUBLISHED=""
 publish() {
   # every complete design package and the report, never overwriting an existing object
-  local P=$W/out/package RDEST=gs://$BUCKET/results/emb_designs TOP=1
+  local P=$W/out/package RDEST=gs://$BUCKET/results/emb_designs TOP
   [ -d "$P" ] || return 0
   if $GCLOUD storage ls "$RDEST/" >/dev/null 2>&1; then RDEST=gs://$BUCKET/results/emb_designs_$RUN; fi
   for p in "$P"/*/; do
@@ -66,6 +66,7 @@ publish() {
       $GCLOUD storage cp -q -r --no-clobber "$p/model/*" "$MDEST/" || { echo "model upload failed for $d"; return 19; }
       verify "$p/model" "$MDEST" || return 21
       PUBLISHED="$PUBLISHED $MDEST"
+      TOP=1   # per design: its top-level results/ files only if none of them exists yet
       for f in "$p"/results/{ft,zeroshot}_*.json; do
         if $GCLOUD storage ls "gs://$BUCKET/results/$(basename "$f")" >/dev/null 2>&1; then TOP=0; fi
       done
