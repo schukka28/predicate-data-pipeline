@@ -56,7 +56,10 @@ BOOT=$(( $(cat "$W/boots" 2>/dev/null || echo 0) + 1 )); echo "$BOOT" > "$W/boot
 if [ "$BOOT" -gt 3 ]; then echo "booted $BOOT times: giving up"; exit 9; fi
 if [ -f "$W/finished" ]; then echo "already finished earlier"; exit 0; fi
 
+# the pusher must not inherit the EXIT trap: killed, it would run finish() again (status.json rc 0, a second delete)
+trap - EXIT
 ( while sleep 300; do push_logs; done ) & PUSHER=$!
+trap finish EXIT
 
 # ---------------------------------------------------------------- environment
 $NVIDIA_SMI || { echo "no GPU visible"; exit 10; }
