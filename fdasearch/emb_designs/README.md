@@ -80,6 +80,15 @@ A design that fails a gate, runs out of time or crashes is recorded and skipped,
   - Batching is reproducible and collision-free.
   - The false-negative mask is exact.
   - The loss falls under optimisation.
+- **Real v2 data, data and TF-IDF stages:**
+  - TF-IDF reproduces the published dev numbers exactly (difference 0.0 on every gate metric, with and without the candidate filter);
+  - hard negatives are mined for all 25,847 train subjects;
+  - 47,836 training rows pass the leakage assertions and form 748 collision-free batches per epoch.
+- **Gates:** each fails and passes when it should. On the small bundle, with references crafted for the test:
+  - TF-IDF against the full-data reference exits with code 3;
+  - nomic 0.10 below its reference is rejected, and 0.02 below passes;
+  - the tiny random F2LLM fails the 0.40 floor;
+  - a failed design's later stages are skipped while the other designs continue.
 - **End to end:** `runner.py` on a small real bundle (`tests/make_fixtures.py`) runs every stage for all three designs. The F2LLM in that run is a tiny random Qwen3 with the real tokenizer, because a full fine-tune doesn't fit a 15 GB CPU box.
 - `tests/sim_startup.sh`: the real `vm/startup.sh` against a fake bucket. It checks:
   - a GPU failure exits cleanly and deletes the VM;
