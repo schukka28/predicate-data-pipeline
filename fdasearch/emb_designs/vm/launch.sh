@@ -4,7 +4,7 @@
 # Private Google Access, and it needs the staged wheels and models (vm/stage.sh) in the bucket.
 #
 #   PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 vm/launch.sh
-# Optional: RUN (default: UTC timestamp), RUNNER_ARGS, MAX_HOURS (default 24, hard limit: the VM is deleted then),
+# Optional: RUN (default: UTC timestamp), RUNNER_ARGS, IMPORT_MODELS, MAX_HOURS (default 24, hard limit: the VM is deleted then),
 #           ZONES (default us-central1-a,b,c,f)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
@@ -15,6 +15,7 @@ MACHINE=${MACHINE:-g2-standard-8}
 IMAGE_FAMILY=${IMAGE_FAMILY:-pytorch-2-9-cu129-ubuntu-2404-nvidia-580}
 MAX_HOURS=${MAX_HOURS:-24}
 RUNNER_ARGS=${RUNNER_ARGS:-}
+IMPORT_MODELS=${IMPORT_MODELS:-}   # space-separated gs://BUCKET/models/<name> folders from an earlier run (for --import-designs)
 PREFIX=gs://$BUCKET/runs/emb-designs/$RUN
 STAGE=gs://$BUCKET/runs/emb-designs/staging
 
@@ -36,7 +37,7 @@ for Z in $ZONES; do
       --no-address --maintenance-policy TERMINATE --restart-on-failure --scopes cloud-platform \
       --max-run-duration "${MAX_HOURS}h" --instance-termination-action DELETE \
       --labels purpose=emb-designs,run="$RUN" \
-      --metadata bucket="$BUCKET",run-id="$RUN" \
+      --metadata bucket="$BUCKET",run-id="$RUN",import-models="$IMPORT_MODELS" \
       --metadata-from-file "startup-script=$HERE/vm/startup.sh,runner-args=$TMP/runner_args.txt"; then
     echo "started emb-designs-$RUN in $Z; logs: $PREFIX/vm.log (every 5 min), status: $PREFIX/status.json"
     exit 0

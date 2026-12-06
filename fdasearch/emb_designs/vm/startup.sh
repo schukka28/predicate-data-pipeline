@@ -15,7 +15,7 @@
 #    (or results/emb_designs_RUN/); the top-level results/ft_<design>.json files only where none exists yet
 # 4. on every exit path: upload logs and status.json, then delete this VM (shut down if deletion fails)
 #
-# Metadata: bucket, run-id, runner-args, keep-vm (1 = do not delete, for debugging)
+# Metadata: bucket, run-id, runner-args, import-models (optional), keep-vm (1 = do not delete, for debugging)
 # For local tests every external command can be overridden: GCLOUD, CURL_MD, NVIDIA_SMI, PYTHON3, WORKDIR, SHUTDOWN.
 set -uo pipefail
 
@@ -34,6 +34,7 @@ echo "===== boot $(date -u +%FT%TZ)"
 NAME=$(md name); ZONE=$(md zone | awk -F/ '{print $NF}')
 BUCKET=$(md attributes/bucket); RUN=$(md attributes/run-id); ARGS=$(md attributes/runner-args || true)
 KEEP=$(md attributes/keep-vm || echo 0)
+IMPORTS=$(md attributes/import-models || true)   # space-separated gs:// model folders published by an earlier run
 STAGE=gs://$BUCKET/runs/emb-designs/staging
 PREFIX=gs://$BUCKET/runs/emb-designs/$RUN
 echo "instance $NAME zone $ZONE bucket $BUCKET run $RUN args: $ARGS"
@@ -140,6 +141,13 @@ if [ ! -f "$W/models/.verified" ]; then
   $GCLOUD storage cp -q -r "$STAGE/models/*" "$W/models/" || { echo "cannot fetch models"; exit 15; }
   (cd "$W/models" && sha256sum --quiet -c MANIFEST.sha256) || { echo "model checksum mismatch"; exit 16; }
   touch "$W/models/.verified"; echo "models verified"
+fi
+if [ -n "$IMPORTS" ]; then   # re-scored for the ensemble; runner.py checks they reproduce their recorded dev numbers
+  for m in $IMPORTS; do
+    b=$(basename "$m")
+    [ -f "$W/import/$b/train_config.json" ] || $GCLOUD storage cp -q -r "$m/*" "$W/import/$b/" || { echo "cannot fetch $m"; exit 15; }
+  done
+  ARGS="$ARGS --import-dir $W/import"
 fi
 for f in corpus.parquet queries.parquet manifest.json reference_results/metrics.csv; do
   [ -s "$W/data/$(basename $f)" ] || $GCLOUD storage cp -q "gs://$BUCKET/v2/$f" "$W/data/" || { echo "cannot fetch $f"; exit 15; }

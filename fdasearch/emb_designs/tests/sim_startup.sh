@@ -1,13 +1,15 @@
 #!/bin/bash
 # Run vm/startup.sh locally against a fake bucket (tests/fake_gcloud.py) and fake metadata.
-# Usage: tests/sim_startup.sh SCRATCH_DIR FIXTURES_DIR VENV_DIR MODE      MODE = nogpu | cpu
+# Usage: tests/sim_startup.sh SCRATCH_DIR FIXTURES_DIR VENV_DIR MODE [PACKAGES_DIR]   MODE = nogpu | cpu | cpu-import
 #   nogpu : the real GPU check fails -> exit 10, logs and status uploaded, VM deletion requested
 #   cpu   : GPU checks replaced (the only edits), runner on CPU with the fixture bundle and models; must publish every
 #           design without overwriting the objects planted at the default destinations
+#   cpu-import : as cpu, but trains f2llm only and imports the splade and nomic_li models packaged by an earlier cpu
+#           simulation (PACKAGES_DIR = its work/out/package), which must reproduce their recorded dev numbers
 # VENV_DIR: an environment that already satisfies requirements.txt (the cp312 wheelhouse cannot install into the local
 # Python); the offline venv bootstrap itself was exercised on the real VM image by the infrastructure probe.
 set -uo pipefail
-S=$1; FX=$2; VENV=$3; MODE=$4
+S=$1; FX=$2; VENV=$3; MODE=$4; PKG=${5:-}
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 SIM=$S/sim_$MODE; rm -rf "$SIM"; mkdir -p "$SIM/gcs/bkt/v2/reference_results" "$SIM/bin" "$SIM/work"
 B=$SIM/gcs/bkt; ST=$B/runs/emb-designs/staging
@@ -32,11 +34,17 @@ FAKE_GCS=$SIM/gcs exec python3 $HERE/tests/fake_gcloud.py "\$@"
 G
 ARGS="--designs splade,nomic_li,f2llm --max-len 64 --epochs 2 --batch 16 --limit-train 64 --limit-eval 60 --encode-batch 64 --budget-hours 5 --reserve-hours 0"
 [ "$MODE" = "cpu" ] && ARGS="$ARGS --cpu --skip-gates"
+IMPORTS=""
+if [ "$MODE" = "cpu-import" ]; then
+  ARGS="${ARGS/--designs splade,nomic_li,f2llm/--designs f2llm} --cpu --skip-gates --import-designs splade,nomic_li"
+  for d in splade nomic_li; do n=$(cat "$PKG/$d/NAME"); mkdir -p "$B/models/prev/$n"; cp -r "$PKG/$d/model/"* "$B/models/prev/$n/"
+    IMPORTS="$IMPORTS gs://bkt/models/prev/$n"; done
+fi
 cat > "$SIM/bin/md" <<M
 #!/bin/bash
 case "\$1" in
   name) echo emb-designs-sim;; zone) echo projects/1/zones/us-central1-b;;
-  attributes/bucket) echo bkt;; attributes/run-id) echo sim1;; attributes/runner-args) echo "$ARGS";;
+  attributes/bucket) echo bkt;; attributes/import-models) echo "$IMPORTS";; attributes/run-id) echo sim1;; attributes/runner-args) echo "$ARGS";;
   *) exit 1;;
 esac
 M
@@ -44,7 +52,7 @@ chmod +x "$SIM/bin/"*
 mkdir -p "$B/runs/emb-designs/sim1/code"; cp "$HERE"/{runner.py,designs.py,train_lib.py,evallib.py,requirements.txt} "$B/runs/emb-designs/sim1/code/"
 ln -s "$VENV" "$SIM/work/venv"
 export GCLOUD=$SIM/bin/gcloud CURL_MD=$SIM/bin/md WORKDIR=$SIM/work SHUTDOWN="echo would-shutdown" HF_HOME=$SIM/hf
-if [ "$MODE" = "cpu" ]; then
+if [ "$MODE" != "nogpu" ]; then
   export NVIDIA_SMI=true
   sed -e 's/assert torch.cuda.is_available(), .CUDA not available.; //' -e 's/torch.cuda.get_device_name(0)/0/' -e 's/ --require-gpu / /' \
       "$HERE/vm/startup.sh" > "$SIM/startup_test.sh"

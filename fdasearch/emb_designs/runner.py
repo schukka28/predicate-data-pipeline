@@ -408,7 +408,7 @@ class Run:
                     T.gradcache_step(model, q, dt, tg, mk, mb, dev, 0.5); opt.step(); opt.zero_grad(set_to_none=True)
                 peak = torch.cuda.max_memory_allocated() if gpu else 0
                 log(f"  mini-batch {mb}: longest rows fit, peak {peak/2**30:.1f} GiB of {total/2**30:.1f}")
-                if not gpu or peak < 0.85 * total:
+                if not gpu or peak < self.a.mem_frac * total:
                     chosen = mb
             except torch.cuda.OutOfMemoryError:
                 log(f"  mini-batch {mb}: out of memory")
@@ -587,8 +587,33 @@ class Run:
     def selected(self):
         return [d for d in self.a.designs.split(",") if self.done(f"test:{d}")]
 
+    def imports(self):
+        return [d for d in self.a.import_designs.split(",") if d] if self.a.import_designs else []
+
+    def imported(self):
+        return [d for d in self.imports() if self.done(f"import:{d}")]
+
+    def stage_import(self, d):
+        """A model this run did not train (published by an earlier run, settings chosen on dev there): re-score it on dev
+        and check it reproduces the dev numbers recorded at selection, then score test (no choice is made here) and keep
+        its top-100 lists, so the ensemble can include it."""
+        sp_ = SPEC[d]; path = os.path.join(self.a.import_dir, sp_["ft"])
+        sel = json.load(open(os.path.join(path, "train_config.json")))["selected"]
+        knob = sel["knob"]; final = f"{sp_['kind']}:models/{sp_['ft']}"
+        res = self.eval_model(d, path, "imp", [knob], "dev", lambda k: final, top_name=f"ft_{d}")[knob_tag(knob)]
+        diffs = {k: round(res[k] - float(sel[k]), 4) for k in ("prim_hit10", "recall10")}
+        ok = all(abs(v) <= self.a.import_tol for v in diffs.values())
+        log(f"  imported {d} (epoch {sel['epoch']}, option {knob}) vs its recorded dev numbers: {diffs} -> {'OK' if ok else 'MISMATCH'}")
+        if not ok and not self.a.skip_gates:
+            raise GateError(f"imported {d} does not reproduce its recorded dev numbers: {diffs}")
+        self.eval_model(d, path, "imp", [knob], "test", lambda k: final, top_name=f"ft_{d}")
+        tf = self.tfidf_top("dev"); n = len(self.load()[0])
+        self.eval_and_record(E.rrf_scores_fn([tf, np.load(os.path.join(self.out, "top", f"ft_{d}.dev{self.lim()}.npy"))], n),
+                             self.split("dev"), f"rrf:tfidf|{E.safe_name(final)}")
+        return {"path": path, "selected": sel, "dev_diffs": diffs}
+
     def stage_ensemble(self):
-        ds = self.selected()
+        ds = self.selected() + self.imported()
         if not ds:
             return {"skipped": "no design finished"}
         n = len(self.load()[0]); dev, test = self.split("dev"), self.split("test")
@@ -631,6 +656,11 @@ class Run:
                 L += ["", f"  dev selection for {d} (primary Hit@10 / Recall@10):", ""]
                 L += [f"  - epoch {c['epoch']} {knob_tag(c['knob']) or '(default)'}: {100*c['prim_hit10']:.1f} / {100*c['recall10']:.1f}"
                       + ("  <- selected" if c['epoch'] == sel['epoch'] and c['knob'] == sel['knob'] else "") for c in sel["candidates"]]
+        for d in self.imports():
+            st = self.state_path(f"import:{d}"); fail = self.state_path(f"failed:{d}")
+            L.append(f"- **{d}** (published by an earlier run, re-scored here): " +
+                     (f"dev reproduced within {json.load(open(st))['dev_diffs']}" if os.path.exists(st) else
+                      "FAILED: " + json.load(open(fail)).get("error", "")[:300] if os.path.exists(fail) else "not run"))
         if os.path.exists(os.path.join(self.out, "selection_ensemble.json")):
             L += ["", f"- **ensemble** chosen on dev: {json.load(open(os.path.join(self.out, 'selection_ensemble.json')))['members']}"]
         L.append("")
@@ -641,7 +671,7 @@ class Run:
                                                   "emb:BAAI/bge-m3", "rrf:tfidf|emb_BAAI__bge-m3", "ollama:embeddinggemma",
                                                   "ollama:nomic-embed-text"])], "test")
         pq = {"tfidf": self.per_query("tfidf", "test")} if os.path.exists(os.path.join(self.out, "ranks", "tfidf.test.json")) else {}
-        for d in self.selected():
+        for d in self.selected() + self.imported():
             pq[d] = self.per_query(f"{SPEC[d]['kind']}:models/{SPEC[d]['ft']}", "test")
         if pq:
             L += E.breakdown_tables(pq, queries, "test")
@@ -684,6 +714,10 @@ def main():
     ap.add_argument("--budget-hours", type=float, default=20.0)
     ap.add_argument("--reserve-hours", type=float, default=2.0, help="kept free per later design when sizing a training run")
     ap.add_argument("--stages", default="all")
+    ap.add_argument("--mem-frac", type=float, default=0.90, help="largest GradCache mini-batch whose peak on the longest rows is below this share of GPU memory")
+    ap.add_argument("--import-designs", default="", help="designs published by an earlier run, re-scored for the ensemble (e.g. splade,nomic_li)")
+    ap.add_argument("--import-dir", default="", help="directory holding those published model folders (models/<ft name>/ in the bucket)")
+    ap.add_argument("--import-tol", type=float, default=0.005, help="max dev difference from the recorded selection numbers")
     ap.add_argument("--cpu", action="store_true")
     ap.add_argument("--require-gpu", action="store_true")
     ap.add_argument("--limit-train", type=int, default=0, help="tests only")
@@ -702,7 +736,7 @@ def main():
     run = Run(a)
     designs = a.designs.split(",")
     per = ["zs", "smoke", "train", "deveval", "select", "test", "package"]
-    order = ["data", "tfidf"] + [f"{s}:{d}" for d in designs for s in per] + ["ensemble", "report"]
+    order = ["data", "tfidf"] + [f"{s}:{d}" for d in designs for s in per] + [f"import:{d}" for d in run.imports()] + ["ensemble", "report"]
     want = order if a.stages == "all" else a.stages.split(",")
     failed = set()
     for st in order:
