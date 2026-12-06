@@ -113,6 +113,22 @@ PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 vm/launc
 - **Budget:** 20 h, with the VM deleted after 24 h regardless. The expected runtime is well under that.
 - **Logs:** `runs/emb-designs/RUN/vm.log`, synced every 5 min.
 
+### F2LLM rerun (second run)
+
+The first run (`runs/emb-designs/20261205-174958/`, 11.3 h) trained and published SPLADE and nomic_li. It then skipped F2LLM by its budget rule: at 30.9 s/step, 2 epochs were projected at 18.6 h against 8.7 h left.
+
+F2LLM is rerun on its own VM with the same recipe (all 47.8k rows a run, 1,024 tokens, same loss and learning rate). Three things change:
+- **Epochs:** 2 instead of 3. In the first run nomic peaked at epoch 2, and SPLADE gained only 0.08 points from its third epoch.
+- **Mini-batch:** the headroom rule is `--mem-frac 0.90` instead of 0.85, so the mini-batch is 4 (19.3 of 22 GiB on the longest rows) rather than 2.
+- **Ensemble:** the published SPLADE and nomic models are imported (`--import-designs`, metadata `import-models`) and re-scored on dev and test. Each must reproduce its recorded dev selection numbers within 0.005, or it is left out. The four-way RRF ensemble is then chosen on dev and scored once on test.
+
+```bash
+PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 \
+  RUNNER_ARGS="--designs f2llm --epochs 2 --budget-hours 21.5 --reserve-hours 0 --import-designs splade,nomic_li" \
+  IMPORT_MODELS="gs://coms4705-510k-data-515500/models/splade-v2-distill-ft gs://coms4705-510k-data-515500/models/nomic-li-ft" \
+  vm/launch.sh
+```
+
 ## Outputs (bucket, never overwriting)
 
 - **Models:** `models/splade-v2-distill-ft/`, `models/nomic-li-ft/` and `models/f2llm-v2-0.6b-ft/`. A `-RUN` suffix is added if a name is taken.
