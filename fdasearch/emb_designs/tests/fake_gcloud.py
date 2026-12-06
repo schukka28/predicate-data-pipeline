@@ -79,6 +79,8 @@ def ls(args):
         print(f"ERROR: One or more URLs matched no objects: {url}", file=sys.stderr); return 1
     for h in hits:
         u = "gs://" + os.path.relpath(h, ROOT)
+        if os.path.isdir(h):   # a folder lists as its prefix, with a trailing slash (as the real gcloud)
+            print(u + "/"); continue
         print(f"{os.path.getsize(h):>12}  2026-12-05T00:00:00Z  {u}" if long else u)
     return 0
 
@@ -89,6 +91,12 @@ def main():
     if a[:2] == ["storage", "cp"]: return cp(a[2:])
     if a[:2] == ["storage", "rsync"]: return rsync(a[2:])
     if a[:2] == ["storage", "ls"]: return ls(a[2:])
+    if a[:3] == ["compute", "instances", "create"]:   # recorded; FAKE_CREATE_FAIL=N fails the first N attempts
+        f = os.path.join(ROOT, "_create_attempts"); n = int(open(f).read()) + 1 if os.path.exists(f) else 1
+        open(f, "w").write(str(n))
+        if n <= int(os.environ.get("FAKE_CREATE_FAIL", "0")):
+            print("ERROR: ZONE_RESOURCE_POOL_EXHAUSTED", file=sys.stderr); return 1
+        open(os.path.join(ROOT, "_created"), "w").write("\n".join(a)); return 0
     if a[:3] == ["compute", "instances", "delete"]:
         open(os.path.join(ROOT, "_deleted"), "w").write(" ".join(a)); return 0
     print("fake gcloud: unsupported", a, file=sys.stderr); return 2

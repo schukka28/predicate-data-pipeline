@@ -142,3 +142,43 @@ PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 \
   - `REPORT.md` with the test and dev tables, the panel and same-code breakdowns, and the dev selection tables;
   - `metrics.csv` with the `run_baselines.py` columns and bootstrap CIs;
   - per-query ranks, the selection records, training logs and stage states.
+
+## Embeddings for inference (`embed.py`, `vm/launch_embed.sh`)
+
+`embed.py` encodes the v2 corpus and the dev and test queries with every model in `gs://BUCKET/models/`. It saves the results to `gs://BUCKET/embeddings/<name>/`, adding a `-RUN` suffix if that folder already holds anything, so nothing is overwritten.
+
+How each model is encoded:
+- **runner.py designs:** exactly as they were selected on dev, using `train_config.json`. This fixes SPLADE windows on or off, nomic's MaxSim weight w, and F2LLM's query instruction.
+- **Other sentence-transformers models:** with their own pooling, normalisation and prompts, in fp32.
+
+Each folder contains:
+- `corpus_ids.json` and `queries_<split>_ids.json`;
+- the vectors:
+  - dense models: float32 `.npy`;
+  - SPLADE: CSR `.npz`;
+  - nomic_li: dense `.npy`, plus fp16 per-token vectors with int64 offsets;
+- `manifest.json` (settings, shapes, the sha256 of every file);
+- `README.md`, which explains how to load the files and score queries;
+- `DONE`, uploaded last after every file's size is verified.
+
+The saved files are loaded back and scored on dev with `evallib.py`. Primary Hit@10 and Recall@10 must match the recorded selection numbers: within 0.005 of `train_config.json`, or within 0.01 of `--expect NAME=PH10` for models without one. bge is checked against the milestone's 0.7457. A mismatch is still published but is flagged in the manifest and gives exit code 4.
+
+```bash
+PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 vm/launch_embed.sh   # DRY_RUN=1 to preview
+```
+
+- **Hardware:** one g2-standard-8 (L4), deleted when done (4 h cap). The startup script is `vm/embed_startup.sh`, with the same offline setup and wheels as the training runs.
+- **Skipping:** models already in `embeddings/<name>/` with `DONE` are skipped, so a later launch embeds only new models (e.g. F2LLM once it is published).
+- **Logs:** `runs/embed/RUN/vm.log` and `status.json`.
+
+Tests, all on CPU:
+- `MODELS=DIR python tests/test_embed.py` compares each model against an independent reference:
+  - bge vs `SentenceTransformer.encode` (2e-7);
+  - SPLADE vs `SparseEncoder` (5e-6);
+  - nomic vs `designs.NomicLI`, with w read from `train_config.json`.
+  It also checks save → load exactness.
+- `MODELS=DIR tests/sim_embed.sh S FX VENV cpu|nogpu|nomodel` runs the unmodified startup script against a fake bucket. It checks:
+  - skip, no-clobber suffix, size verification and DONE last;
+  - that the published files match their manifests and reproduce their dev numbers when reloaded;
+  - reboot, VM deletion, and the failure exits.
+- `tests/sim_launch_embed.sh S` covers model selection, the uploaded code, instance flags, zone retries and refusals.
