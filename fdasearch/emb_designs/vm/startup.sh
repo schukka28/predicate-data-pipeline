@@ -145,7 +145,7 @@ fi
 if [ -n "$IMPORTS" ]; then   # re-scored for the ensemble; runner.py checks they reproduce their recorded dev numbers
   for m in $IMPORTS; do
     b=$(basename "$m")
-    [ -f "$W/import/$b/train_config.json" ] || $GCLOUD storage cp -q -r "$m/*" "$W/import/$b/" || { echo "cannot fetch $m"; exit 15; }
+    [ -f "$W/import/$b/train_config.json" ] || { mkdir -p "$W/import/$b" && $GCLOUD storage cp -q -r "$m/*" "$W/import/$b/"; } || { echo "cannot fetch $m"; exit 15; }
   done
   ARGS="$ARGS --import-dir $W/import"
 fi

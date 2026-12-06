@@ -5,12 +5,12 @@
 #
 #   PROJECT=coms-4705-final-project-515500 BUCKET=coms4705-510k-data-515500 vm/launch.sh
 # Optional: RUN (default: UTC timestamp), RUNNER_ARGS, IMPORT_MODELS, MAX_HOURS (default 24, hard limit: the VM is deleted then),
-#           ZONES (default us-central1-a,b,c,f)
+#           ZONES (default us-central1-a,b,c), RETRY_MINUTES (default 30)
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
 : "${PROJECT:?}" "${BUCKET:?}"
 RUN=${RUN:-$(date -u +%Y%m%d-%H%M%S)}
-ZONES=${ZONES:-"us-central1-a us-central1-b us-central1-c us-central1-f"}
+ZONES=${ZONES:-"us-central1-a us-central1-b us-central1-c"}   # us-central1-f has no G2 machines
 MACHINE=${MACHINE:-g2-standard-8}
 IMAGE_FAMILY=${IMAGE_FAMILY:-pytorch-2-9-cu129-ubuntu-2404-nvidia-580}
 MAX_HOURS=${MAX_HOURS:-24}
@@ -30,6 +30,8 @@ printf '%s' "$RUNNER_ARGS" > "$TMP/runner_args.txt"
 gcloud storage cp -q "$TMP"/* "$PREFIX/code/"
 echo "code uploaded to $PREFIX/code/"
 
+END=$(( $(date +%s) + ${RETRY_MINUTES:-30} * 60 ))   # L4 stockouts are common: retry the zones until then
+while :; do
 for Z in $ZONES; do
   echo "trying $Z"
   if gcloud compute instances create "emb-designs-$RUN" --project "$PROJECT" --zone "$Z" --machine-type "$MACHINE" \
@@ -42,5 +44,8 @@ for Z in $ZONES; do
     echo "started emb-designs-$RUN in $Z; logs: $PREFIX/vm.log (every 5 min), status: $PREFIX/status.json"
     exit 0
   fi
+done
+[ "$(date +%s)" -lt "$END" ] || break
+echo "no zone had capacity; retrying in 90 s"; sleep 90
 done
 echo "no zone had capacity"; exit 1

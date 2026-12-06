@@ -22,6 +22,11 @@ def cp(args):
     paths = [a for a in args if not a.startswith("-")]
     srcs, dest = paths[:-1], paths[-1]
     d = loc(dest); n = 0
+    # as the real gcloud: several sources (or a wildcard) into a local folder need that folder to exist already
+    many = len(srcs) > 1 or any("*" in s for s in srcs)
+    if not dest.startswith("gs://") and (dest.endswith("/") or many) and not os.path.isdir(d):
+        print(f"ERROR: (gcloud.storage.cp) Destination URL must name an existing directory. Provided: {dest}.", file=sys.stderr)
+        return 1
     for s in srcs:
         hits = expand(s)
         if not hits:
