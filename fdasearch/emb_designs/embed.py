@@ -193,7 +193,8 @@ HOW = {
                 "# score = (1 - w) * (q_dense @ D.T) + w * MaxSim, MaxSim(q, d) = mean over query tokens of the max dot\n"
                 "# product with d's tokens (designs.NomicLI.maxsim_matrix); w = {w}\n```",
     "f2llm": "```python\nimport numpy as np\nD = np.load('corpus.npy')            # float32 [n, d], unit length\n"
-             "# query: designs.F2LLM(MODEL_DIR, prompt={prompt!r}).encode([text], 'query'); scores = q @ D.T\n```",
+             "# query: designs.F2LLM(MODEL_DIR).encode([text], 'query'); scores = q @ D.T\n"
+             "# (the query instruction comes from the model's design.json: {prompt!r}; documents get none)\n```",
 }
 
 
@@ -265,7 +266,7 @@ def embed_one(a, name, corpus, queries, device):
            "created": time.strftime("%Y-%m-%d %H:%M:%S"), "code": _code_version()}
     json.dump(man, open(os.path.join(d, "manifest.json"), "w"), indent=1, default=str)
     how = HOW[kind].format(qp=settings.get("prompts", {}).get("query", ""), w=settings.get("w"),
-                           prompt=settings.get("prompt"),
+                           prompt=settings.get("prompt_text", settings.get("prompt")),
                            chunk_note=("; the corpus used 512-token windows, max-pooled" if settings.get("chunk") else ""))
     open(os.path.join(d, "README.md"), "w").write(README.format(name=name, source=man["source"], kind=kind,
                                                                  settings=json.dumps(settings), how=how,

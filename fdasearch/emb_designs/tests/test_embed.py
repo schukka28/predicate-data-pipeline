@@ -3,6 +3,7 @@ Usage: MODELS=/dir/with/bucket/models python tests/test_embed.py   (folders as i
   - bge-base-primary-1ep: equals a plain SentenceTransformer(path).encode (how the model was trained and scored)
   - splade-v2-distill-ft: equals sentence-transformers SparseEncoder, with the option selected on dev (no windows)
   - nomic-li-ft: the selected MaxSim weight is read from train_config.json; equals designs.NomicLI directly
+  - f2llm-v2-0.6b-ft (if present): equals designs.F2LLM, with the query instruction from its design.json
   - every representation survives save -> load exactly; the scores equal the runner's scoring formulas
 """
 import os, sys, tempfile
@@ -87,8 +88,25 @@ def test_nomic():
     roundtrip("nomic_li", a)
 
 
+def test_f2llm():
+    import json
+    p = os.path.join(M, "f2llm-v2-0.6b-ft")
+    if not os.path.isdir(p):
+        print("  (no f2llm-v2-0.6b-ft folder: skipped)"); return
+    m = embed.load_model(p, "cpu", 128)
+    assert m.kind == "f2llm" and m.settings["prompt_text"] == json.load(open(os.path.join(p, "design.json")))["prompt"]
+    ref = Dz.build("f2llm", p, 128, "cpu")
+    for side, tx in (("doc", TEXTS), ("query", QUERIES)):
+        a, b = m.encode(tx, side, batch=2), ref.encode(tx, side)
+        assert np.abs(a - b).max() < 1e-5 and np.allclose(np.linalg.norm(a, axis=1), 1, atol=1e-4), side
+    q, D = m.encode(QUERIES, "query"), m.encode(TEXTS, "doc")
+    assert np.allclose(embed.scores("f2llm", q, D, len(TEXTS), None, "cpu"), q @ D.T, atol=1e-6)
+    print(f"  f2llm: matches designs.F2LLM (< 1e-5, batch padding only); instruction from design.json; settings max_len {m.settings['max_len']}")
+    roundtrip("f2llm", D)
+
+
 if __name__ == "__main__":
     torch.manual_seed(0)
-    for t in (test_bge, test_splade, test_nomic):
+    for t in (test_bge, test_splade, test_nomic, test_f2llm):
         print(t.__name__); t()
     print("ALL EMBED TESTS PASSED")
