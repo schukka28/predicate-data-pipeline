@@ -182,3 +182,38 @@ Tests, all on CPU:
   - that the published files match their manifests and reproduce their dev numbers when reloaded;
   - reboot, VM deletion, and the failure exits.
 - `tests/sim_launch_embed.sh S` covers model selection, the uploaded code, instance flags, zone retries and refusals.
+
+## Ensemble inference (`ensemble.py`)
+
+There is no ensemble model. Each member ranks the candidates on its own, and reciprocal rank fusion merges their top-100 lists: `score(doc) = Σ 1 / (60 + rank)`.
+
+| Piece | Where it comes from |
+|---|---|
+| Members | The training run's dev selection, `results/emb_designs_20261207-170325/selection_ensemble.json`: TF-IDF + F2LLM + SPLADE |
+| Corpus vectors | `embeddings/<model>/` |
+| Query encoders | `models/<model>/`, needed only for new queries |
+| TF-IDF | Fitted on the corpus text in about 20 s (`--tfidf-cache` keeps it) |
+
+```bash
+# reproduce the dev/test numbers from the saved query vectors (no model loaded)
+python ensemble.py eval --data V2_DIR --emb EMB_DIR --selection selection_ensemble.json --reference metrics.csv
+
+# rank predicates for new 510(k) summaries; candidates are the devices cleared before --before
+python ensemble.py search --data V2_DIR --emb EMB_DIR --models MODELS_DIR --text "..." --before 2025-03-01 [--json]
+python ensemble.py search ... --queries new.jsonl   # {"id", "text", "before", "exclude"} per line
+```
+
+From Python: `Ensemble(data, emb, members, models).search(texts, before=[...])`.
+
+Each result lists the device (K-number, date, product code, name), its RRF score and its rank in every member.
+
+**Speed and device.** On CPU a query takes about 5 s, nearly all of it F2LLM encoding a query of up to 1,024 tokens. nomic_li can be a member, but its MaxSim over the whole corpus wants a GPU: about 1.5 min per query on 4 CPU threads.
+
+**Tests** (`INF=… FIX=… FIX_EMB=… python tests/test_ensemble.py`, CPU, real data):
+- `eval` reproduces the run's `metrics.csv`:
+  - exactly for TF-IDF and F2LLM on dev and test;
+  - SPLADE and the ensemble within 0.003, because the SPLADE embeddings were made on CPU in fp32 while the run used GPU bf16. The ensemble scores 80.82 / 80.51 primary Hit@10 on dev / test, against the run's 80.94 / 80.49.
+- `search` with the saved query vectors returns exactly `eval`'s top 10 on 200 dev queries. Every result was cleared before its subject, and the subject itself is excluded.
+- Encoding the texts on CPU reproduces the saved query vectors (F2LLM cosine ≥ 0.9998; SPLADE within 1e-5), and the rankings match: the same top 1 in 12 of 12 queries, with top-10 overlap of at least 9.
+- nomic's chunked scoring equals the one-shot matrix.
+- A model whose settings differ from its embeddings is refused.
