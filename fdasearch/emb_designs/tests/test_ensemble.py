@@ -12,6 +12,8 @@ Checks
   2. search with the saved query vectors ranks exactly as eval (candidates by date, the subject excluded, RRF ties)
   3. search encoding the query texts itself (models on CPU) reproduces the saved query vectors and the rankings
   4. nomic_li: chunked scoring equals the one-shot matrix; a model whose settings differ from its embeddings is refused
+  5. --fusion tuned (weighted RRF): eval equals the dev/test numbers of the independent tuning script, search ranks
+     exactly as eval, plain fusion equals evallib.rrf_scores_fn, weights for a non-member are refused
 """
 import json, os, sys
 
@@ -106,7 +108,44 @@ def test_nomic_and_refusal():
         print(f"  refused a model whose settings differ from its embeddings: {str(e)[:110]}")
 
 
+def test_tuned_fusion():
+    # primary Hit@10 / Recall@10 from the tuning script (wrrf/full.py: same top-100 lists, its own fusion code)
+    expect = {"dev": (0.8272992093216812, 0.7575352130759856), "test": (0.8135453231468098, 0.7501593546329746)}
+    ens = EN.Ensemble(f"{INF}/v2", f"{INF}/emb", None, f"{INF}/models_dir", "cpu", f"{INF}/tfidf.pkl",
+                      **EN.FUSION["tuned"])
+    assert ens.name == "ensemble:rrf:tfidf|f2llm|splade@k10:tfidf=1.1,f2llm=1,splade=0.6", ens.name
+    _, queries = E.load_v2(f"{INF}/v2")
+    for split in ("dev", "test"):
+        s, tops = ens.evaluate(split, queries)
+        e = s.iloc[-1]
+        d = max(abs(e.prim_hit10 - expect[split][0]), abs(e.recall10 - expect[split][1]))
+        print(f"  tuned {split}: primary Hit@10 {e.prim_hit10:.4f} (expected {expect[split][0]:.4f}), "
+              f"Recall@10 {e.recall10:.4f} (expected {expect[split][1]:.4f}); max |diff| {d:.1e}")
+        assert d <= 5e-5 + 1e-12, d   # evallib.summarize rounds to 4 decimals
+        if split != "dev":
+            continue
+        q = queries[queries.split == "dev"].reset_index(drop=True)
+        plain = EN.Ensemble.__new__(EN.Ensemble); plain.members, plain.n = ens.members, ens.n
+        plain.rrf_k, plain.weights = 60.0, {m: 1.0 for m in ens.members}
+        ref = E.rrf_scores_fn([tops[m] for m in ens.members], ens.n)
+        assert all(np.array_equal(plain.rrf_fn(tops)(i), ref(i)) for i in range(0, len(q), 97))
+        _, etop = E.evaluate(ens.rrf_fn(tops), ens.corpus, q, "tuned")
+        pick = np.linspace(0, len(q) - 1, 100).astype(int)
+        qreps = {"tfidf": ens.encode("tfidf", q["query"].iloc[pick].tolist()),
+                 "f2llm": embed.load_rep(ens.reps["f2llm"]["dir"], "queries_dev", "f2llm")[pick],
+                 "splade": embed.load_rep(ens.reps["splade"]["dir"], "queries_dev", "splade")[pick]}
+        res = ens.search(q["query"].iloc[pick].tolist(), before=q.date.iloc[pick].tolist(),
+                         exclude=[[k] for k in q.k.iloc[pick]], k=10, qreps=qreps)
+        for i, r in zip(pick, res):
+            assert [x["k"] for x in r] == ens.corpus.k.values[etop[i][:10]].tolist(), i
+        print(f"  plain rrf_fn = evallib.rrf_scores_fn; tuned search = tuned eval ranking for {len(pick)} dev queries")
+    try:
+        EN.Ensemble(f"{INF}/v2", f"{INF}/emb", ["f2llm"], weights={"splade": 2.0}); raise AssertionError("accepted")
+    except ValueError as e:
+        print(f"  refused: {e}")
+
+
 if __name__ == "__main__":
-    for t in (test_eval_and_search, test_nomic_and_refusal):
+    for t in (test_tuned_fusion, test_eval_and_search, test_nomic_and_refusal):
         print(t.__name__); t()
     print("ALL ENSEMBLE TESTS PASSED")

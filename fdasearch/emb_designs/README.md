@@ -209,6 +209,32 @@ Each result lists the device (K-number, date, product code, name), its RRF score
 
 **Speed and device.** On CPU a query takes about 5 s, nearly all of it F2LLM encoding a query of up to 1,024 tokens. nomic_li can be a member, but its MaxSim over the whole corpus wants a GPU: about 1.5 min per query on 4 CPU threads.
 
+**Fusion (`--fusion plain|tuned`, `--rrf-k`, `--weights`).** The fused score is `Σ weight(member) / (k + rank)`.
+
+- **plain** (the default) is the run's fusion: k = 60, all weights 1.
+- **tuned** is k = 10 with weights TF-IDF 1.1, F2LLM 1, SPLADE 0.6.
+
+`tune_fusion.py` chose the tuned values on dev only:
+- grid: k ∈ {5, 10, 20, 30, 45, 60, 90, 150} × TF-IDF and SPLADE weights 0.3–2.0 in steps of 0.1, with F2LLM fixed at 1 (2,592 settings);
+- pick: the best mean over each setting and its neighbouring weights.
+
+It then scored the pick once on test.
+
+| Fusion | Dev primary Hit@10 | Test primary Hit@10 | Test Recall@10 | Test MRR |
+|---|---|---|---|---|
+| plain | 80.82 | 80.51 | 73.98 | 64.12 |
+| tuned | 82.73 | 81.35 | 75.02 | 64.97 |
+
+Paired bootstrap on test, tuned minus plain: +0.85 points primary Hit@10, 95% CI +0.35 to +1.32; 96 queries gained, 55 lost.
+
+- **Where the gain comes from:** mostly from the smaller k. With equal weights, k = 5 already gives 82.69 on dev.
+- **Why:** a small k makes fusion top-heavy, so a confident find by one member is no longer outvoted by devices the others rank in the middle. Test primary Hit@10 when only TF-IDF has the predicate in its top 10 goes from 43 to 60, and for predicates more than 10 years older from 67.5 to 70.4.
+- **Rejected on dev:** an extra F2LLM weight on old candidates. It was never run on test.
+
+```bash
+python tune_fusion.py --data V2_DIR --emb EMB_DIR --tfidf-cache tfidf.pkl --out DIR   # writes DIR/fusion_tuning.json
+```
+
 **Tests** (`INF=… FIX=… FIX_EMB=… python tests/test_ensemble.py`, CPU, real data):
 - `eval` reproduces the run's `metrics.csv`:
   - exactly for TF-IDF and F2LLM on dev and test;
@@ -217,3 +243,8 @@ Each result lists the device (K-number, date, product code, name), its RRF score
 - Encoding the texts on CPU reproduces the saved query vectors (F2LLM cosine ≥ 0.9998; SPLADE within 1e-5), and the rankings match: the same top 1 in 12 of 12 queries, with top-10 overlap of at least 9.
 - nomic's chunked scoring equals the one-shot matrix.
 - A model whose settings differ from its embeddings is refused.
+- `--fusion tuned`:
+  - `eval` gives the tuning script's dev and test numbers;
+  - `search` ranks exactly as `eval` on 100 dev queries;
+  - plain fusion equals `evallib.rrf_scores_fn` bit for bit;
+  - weights for a non-member are refused.

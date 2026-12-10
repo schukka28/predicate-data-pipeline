@@ -1,17 +1,20 @@
 """Predicate search with the RRF ensemble, on top of the saved embeddings (embed.py) of each member model.
 
 Each member ranks the candidate devices for a query on its own (top 100); reciprocal rank fusion merges the lists:
-    score(doc) = sum over members of 1 / (60 + rank of doc in that member's top 100)
+    score(doc) = sum over members of weight(member) / (k + rank of doc in that member's top 100)
+--fusion plain (default) is the run's fusion: k = 60, every weight 1. --fusion tuned is k = 10 with weights tfidf 1.1,
+f2llm 1, splade 0.6, chosen on dev only (grid in the README): primary Hit@10 dev 82.73, test 81.35 (plain: 80.82, 80.51).
+--rrf-k and --weights set them by hand.
 There is no ensemble model: the members' corpus vectors come from the embeddings folders, the members themselves come
 from the dev selection of the training run (results/emb_designs_RUN/selection_ensemble.json; default tfidf, f2llm,
 splade), and TF-IDF is fitted on the corpus text here (about a minute; --tfidf-cache keeps it).
 
   # reproduce the dev/test numbers from the saved query vectors (no model is loaded)
-  python ensemble.py eval --data V2_DIR --emb EMB_DIR [--members tfidf,f2llm,splade] [--reference metrics.csv]
+  python ensemble.py eval --data V2_DIR --emb EMB_DIR [--members tfidf,f2llm,splade] [--fusion tuned] [--reference metrics.csv]
 
   # rank predicates for new 510(k) summaries: each member model encodes the query (the corpus is not re-encoded)
   python ensemble.py search --data V2_DIR --emb EMB_DIR --models MODELS_DIR --text "510(k) summary ..." \\
-      [--before 2025-03-01] [--exclude K250123] [--k 10] [--json]
+      [--fusion tuned] [--before 2025-03-01] [--exclude K250123] [--k 10] [--json]
   python ensemble.py search ... --queries new.jsonl     # one {"id", "text", "before" (optional)} per line
 
   V2_DIR      corpus.parquet (+ queries.parquet for eval), as gs://BUCKET/v2/
@@ -36,6 +39,10 @@ FOLDERS = {"f2llm": "f2llm-v2-0.6b-ft", "splade": "splade-v2-distill-ft", "nomic
            "bge": "bge-base-primary-1ep"}
 DEFAULT_MEMBERS = ["tfidf", "f2llm", "splade"]   # chosen on dev by run 20261207-170325 (selection_ensemble.json)
 RRF_K, DEPTH = 60, 100                           # as evallib.rrf_scores_fn and evallib.evaluate
+# weighted RRF tuned on dev for the default members (k 5..150 x tfidf, splade weights 0.3..2.0 relative to f2llm;
+# best 3x3-neighbourhood mean of dev primary Hit@10). Test was scored once, after the choice.
+FUSION = {"plain": {"rrf_k": RRF_K, "weights": None},
+          "tuned": {"rrf_k": 10, "weights": {"tfidf": 1.1, "f2llm": 1.0, "splade": 0.6}}}
 TFIDF_ARGS = dict(sublinear_tf=True, min_df=2, max_df=0.5, stop_words="english", ngram_range=(1, 2))   # runner.py
 
 
@@ -51,10 +58,17 @@ def load_corpus(data_dir):
 
 
 class Ensemble:
-    def __init__(self, data, emb, members=None, models=None, device=None, tfidf_cache=None):
+    def __init__(self, data, emb, members=None, models=None, device=None, tfidf_cache=None, rrf_k=RRF_K, weights=None):
         import torch
         self.data, self.emb, self.models = data, emb, models
         self.members = list(members or DEFAULT_MEMBERS)
+        unknown = set(weights or {}) - set(self.members)
+        if unknown:
+            raise ValueError(f"weights for {sorted(unknown)}, which are not members {self.members}")
+        if not rrf_k > 0 or any(not w >= 0 for w in (weights or {}).values()):
+            raise ValueError(f"need rrf_k > 0 and weights >= 0 (got {rrf_k}, {weights})")
+        self.rrf_k = float(rrf_k)
+        self.weights = {m: float((weights or {}).get(m, 1.0)) for m in self.members}
         self.device = device or ("cuda" if torch.cuda.is_available() else "cpu")
         self.corpus = load_corpus(data)
         self.n = len(self.corpus)
@@ -167,7 +181,7 @@ class Ensemble:
             fused, ranks = {}, {}
             for m in self.members:
                 for r, j in enumerate(tops[m][i], 1):
-                    fused[j] = fused.get(j, 0.0) + 1.0 / (RRF_K + r); ranks.setdefault(j, {})[m] = r
+                    fused[j] = fused.get(j, 0.0) + self.weights[m] / (self.rrf_k + r); ranks.setdefault(j, {})[m] = r
             best = sorted(fused, key=lambda j: (-fused[j], j))[:k]   # ties by corpus row, as the stable sort in evaluate
             out.append([dict(rank=r, k=self.corpus.k.iat[j], device_name=self.corpus.device_name.iat[j],
                              date=self.corpus.date.iat[j], product_code=self.corpus.product_code.iat[j],
@@ -194,10 +208,27 @@ class Ensemble:
                 rep = embed.load_rep(d, f"queries_{split}", self.reps[m]["kind"])
             t = time.time(); df, tops[m] = E.evaluate(self.score_fn(m, rep, n_need), self.corpus, q, m)
             rows.append(E.summarize(df, m).iloc[0]); log(f"{m} [{split}] in {time.time() - t:.0f}s")
-        name = "ensemble:rrf:" + "|".join(self.members)
-        df, _ = E.evaluate(E.rrf_scores_fn([tops[m] for m in self.members], self.n), self.corpus, q, name)
-        rows.append(E.summarize(df, name).iloc[0])
+        df, _ = E.evaluate(self.rrf_fn(tops), self.corpus, q, self.name)
+        rows.append(E.summarize(df, self.name).iloc[0])
         return pd.DataFrame(rows), tops
+
+    @property
+    def name(self):
+        """The runner's method name for plain fusion (so --reference matches); the settings appended otherwise."""
+        name = "ensemble:rrf:" + "|".join(self.members)
+        if self.rrf_k != RRF_K or any(w != 1.0 for w in self.weights.values()):
+            name += f"@k{self.rrf_k:g}:" + ",".join(f"{m}={self.weights[m]:g}" for m in self.members)
+        return name
+
+    def rrf_fn(self, tops):
+        """evallib.rrf_scores_fn with this ensemble's k and weights (identical to it for plain fusion)."""
+        def fn(qi):
+            s = np.zeros(self.n)
+            for m in self.members:
+                idx = tops[m][qi]; idx = idx[idx >= 0]
+                s[idx] += self.weights[m] / (self.rrf_k + np.arange(1, len(idx) + 1))
+            return s
+        return fn
 
 
 def _rows(rep, lo, hi):
@@ -215,6 +246,10 @@ def main():
     ap.add_argument("--members", help="comma-separated (tfidf, f2llm, splade, nomic_li, bge or a folder name); "
                                       f"default: --selection, else {','.join(DEFAULT_MEMBERS)}")
     ap.add_argument("--selection", help="a run's selection_ensemble.json; its members are used")
+    ap.add_argument("--fusion", choices=sorted(FUSION), default="plain",
+                    help="plain: k 60, equal weights (the run's); tuned: k 10, tfidf 1.1 / f2llm 1 / splade 0.6 (dev-tuned)")
+    ap.add_argument("--rrf-k", type=float, help="RRF k (overrides --fusion)")
+    ap.add_argument("--weights", help="member=weight,... (overrides --fusion; members not named get 1)")
     ap.add_argument("--device", help="cuda or cpu (default: cuda if available)")
     ap.add_argument("--tfidf-cache", help="pickle of the fitted TF-IDF, reused when it matches the corpus")
     ap.add_argument("--splits", default="dev,test", help="eval: splits to score")
@@ -227,8 +262,12 @@ def main():
     a = ap.parse_args()
     members = (a.members.split(",") if a.members else
                json.load(open(a.selection))["members"] if a.selection else None)
-    ens = Ensemble(a.data, a.emb, members, a.models, a.device, a.tfidf_cache)
-    log("members:", ens.members, "device:", ens.device)
+    fz = FUSION[a.fusion]
+    weights = (dict((m, float(w)) for m, w in (x.split("=") for x in a.weights.split(","))) if a.weights
+               else fz["weights"])
+    ens = Ensemble(a.data, a.emb, members, a.models, a.device, a.tfidf_cache,
+                   a.rrf_k if a.rrf_k is not None else fz["rrf_k"], weights)
+    log("members:", ens.members, "device:", ens.device, f"fusion: k {ens.rrf_k:g}, weights {ens.weights}")
 
     if a.mode == "eval":
         _, queries = E.load_v2(a.data)
