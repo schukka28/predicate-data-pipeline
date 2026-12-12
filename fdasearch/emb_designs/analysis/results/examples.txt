@@ -1,0 +1,56 @@
+
+### Cardiovascular: K252392 (2025-08-29, code NRY)
+    summary: 'Millipede70 Aspiration Catheter; Perfuze Aspiration Tube Set Millipede70 Aspiration Catheter The Millipede70 Aspiration Catheter, with the Perfuze Asp'...
+    true primary K250012 (Millipede 070 Aspiration Catheter; Perfuze Aspirat, 2025-02-26, code NRY); rank: ensemble 1, tuned 1, tfidf 1, f2llm 1, splade 1; named in summary: True
+    1. K250012 2025-02-26 NRY Millipede 070 Aspiration Catheter; Perfuze Aspirat [tfidf:1 f2llm:1 splade:1]  <== primary
+    2. K232524 2023-10-18 NRY Millipede 070 Aspiration Catheter; Perfuze Aspirat [tfidf:2 f2llm:2 splade:2]
+    3. K242504 2024-09-20 NRY Millipede 088 Access Catheter; Millipede 070 Aspir [tfidf:3 f2llm:3 splade:3]
+
+### Orthopedic: K261191 (2026-07-08, code HRS)
+    summary: 'Alians Elbow S The implants of the Alians Elbow range are dedicated to the fixation of fractures and osteotomies of the distal humerus and proximal ul'...
+    true primary K152289 (Alians Elbow Locking Plating System, 2016-08-17, code HRS); rank: ensemble 2, tuned 2, tfidf 2, f2llm 2, splade 2; named in summary: True
+    1. K171372 2018-01-04 HRS Alians Elbow Locking Plating System                [tfidf:1 f2llm:1 splade:1]
+    2. K152289 2016-08-17 HRS Alians Elbow Locking Plating System                [tfidf:2 f2llm:2 splade:2]  <== primary
+    3. K170310 2017-03-30 HRS Alians Clavicle range                              [tfidf:3 f2llm:5 splade:5]
+
+### Radiology: K262383 (2026-07-24, code JAQ)
+    summary: 'LumenCare Azure The LumenCare Azure is intended for intraluminal brachytherapy and is used for treatment of lung or other lumen, e.g. bronchus and bil'...
+    true primary K132874 (LUMENCARE AZURE SET F6, 150CM, LUMECARE AZURE SET , 2014-02-21, code JAQ); rank: ensemble 1, tuned 1, tfidf 1, f2llm 1, splade 1; named in summary: True
+    1. K132874 2014-02-21 JAQ LUMENCARE AZURE SET F6, 150CM, LUMECARE AZURE SET  [tfidf:1 f2llm:1 splade:1]  <== primary
+    2. K242961 2024-11-26 JAQ Intraluminal Applicator Set                        [tfidf:2 f2llm:3 splade:2]
+    3. K151022 2015-12-17 JAQ Intraluminal Applicator Set                        [tfidf:3 f2llm:2 splade:4]
+
+### Dental: K261246 (2026-06-18, code EBF)
+    summary: 'SRGC-06 • Individual and ﬁxed deﬁnitive full single crowns • Deﬁnitive partial crowns in anterior and posterior area • Individual and ﬁxed single vene'...
+    true primary K242277 (Crown HT, 2024-10-01, code EBF); rank: ensemble 2, tuned 2, tfidf 2, f2llm 13, splade 1; named in summary: True
+    1. K260661 2026-04-15 EBF Midas Restore                                      [tfidf:1 f2llm:1 splade:2]
+    2. K242277 2024-10-01 EBF Crown HT                                           [tfidf:2 f2llm:13 splade:1]  <== primary
+    3. K222623 2022-12-14 EBF Digital Crown                                      [tfidf:5 f2llm:25 splade:4]
+
+### Physical Medicine: K252862 (2025-12-08, code ITI)
+    summary: 'Electric Wheelchair (DH01126) The proposed Electric Wheelchair is a motor driven, indoor and outdoor transportation vehicle with the intended use to p'...
+    true primary K241529 (Powered Wheelchair (NXN20-209), 2024-11-22, code ITI); rank: ensemble 17, tuned 20, tfidf 26, f2llm 13, splade 30; named in summary: True
+    1. K250366 2025-04-08 ITI Electric Wheelchair (LW01301A07)                   [tfidf:13 f2llm:2 splade:13]
+    2. K212092 2022-05-06 ITI Portable Folding Electric Wheelchair (Model: DC01) [tfidf:6 f2llm:21 splade:3]
+    3. K221026 2022-07-01 ITI Power Wheelchair                                   [tfidf:1 f2llm:35 splade:1]
+
+### Clinical Chemistry: K262763 (2026-09-11, code QJI)
+    summary: 'iLet Dosing Decision Software The iLet Dosing Decision Software is intended for use with compatible integrated continuous glucose monitors (iCGM) and '...
+    true primary K232224 (iLet® Dosing Decision Software, 2023-09-22, code QJI); rank: ensemble 2, tuned 2, tfidf 2, f2llm 2, splade 2; named in summary: True
+    1. K220916 2023-05-19 QJI iLet® Dosing Decision Software                     [tfidf:1 f2llm:1 splade:1]
+    2. K232224 2023-09-22 QJI iLet® Dosing Decision Software                     [tfidf:2 f2llm:2 splade:2]  <== primary
+    3. K252770 2025-09-29 QFG iLet ACE Pump                                      [tfidf:4 f2llm:3 splade:4]
+
+### Orthopedic: K261038 (2026-05-29, code HRS)  [sharp disagreement: F2LLM top 10, TF-IDF > 100, predicate > 10 y older]
+    summary: 'Xpert PFP Page 3 of 3 The implants of the Xpert PFP range are indicated to the fixation of fractures (including periprosthetic fractures), mal-unions,'...
+    true primary K120772 (NCB PERIPROSTHETIC TROCHANTER PLATES AND SCREWS, N, 2012-06-12, code HRS); rank: ensemble 16, tuned 14, tfidf -, f2llm 7, splade 57; named in summary: False
+    1. K250155 2025-04-23 HRS Xpert Knee                                         [tfidf:1 f2llm:1 splade:1]
+    2. K213214 2021-11-24 HRS Xpert Wrist                                        [tfidf:3 f2llm:2 splade:2]
+    3. K253906 2026-03-11 HRS Xpert Hand                                         [tfidf:4 f2llm:3 splade:3]
+
+### Radiology: K261679 (2026-10-23, code POK)  [sharp disagreement: TF-IDF top 10, both neural > 50]
+    summary: 'BlineSlide The intended user is a physician credentialed to use lung ultrasound clinically, such as internal medicine, emergency medicine, and critica'...
+    true primary K243614 (Sonio Suspect, 2025-02-21, code POK); rank: ensemble 56, tuned 19, tfidf 9, f2llm -, splade -; named in summary: True
+    1. K252007 2025-10-06 QIH BlineSlide                                         [tfidf:1 f2llm:1 splade:1]
+    2. K223771 2023-05-04 IYN Lumify Diagnostic Ultrasound System                [tfidf:6 f2llm:2 splade:2]
+    3. K243239 2025-04-24 MYN Lung AI (LAI001)                                   [tfidf:3 f2llm:3 splade:7]

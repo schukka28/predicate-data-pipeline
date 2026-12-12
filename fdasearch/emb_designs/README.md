@@ -1,5 +1,7 @@
 # Three task-shaped retrieval models for 510(k) predicate search
 
+**Results and analysis for the final paper:** [`analysis/README.md`](analysis/README.md) has every dev and test number, the ensemble and fusion choices, the error analysis and how to reproduce each table.
+
 An isolated runner, kept apart from `fdasearch/scripts/`:
 - It reads the v2 bundle (`gs://coms4705-510k-data-515500/v2/`).
 - It trains three models built on fully open base models.

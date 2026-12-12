@@ -135,7 +135,7 @@ def tables(r):
 
     md += ["## By review panel (panels with >= 50 queries)", ""]
     g = r.groupby("panel").apply(lambda x: pd.concat([hit_cols(x), pd.Series({
-        "predicate named %": pct(x.named), "same-code pool (median)": int(x.n_same_code_candidates.median()),
+        "predicate named %": pct(x.named), "same-code pool (median)": int(round(x.n_same_code_candidates.median())),
         "predicate > 10 y older %": pct(x.gap_y > 10)})]), include_groups=False)
     g = g[g.n >= 50].sort_values("ensemble", ascending=False).reset_index()
     g["n"] = g.n.astype(int); g["same-code pool (median)"] = g["same-code pool (median)"].astype(int)
@@ -146,7 +146,7 @@ def tables(r):
         "n": len(x), "share %": round(100 * len(x) / len(r), 1), "ensemble": pct(x.ens <= 10),
         "tuned ensemble": pct(x.ens_tuned <= 10), "median age gap (y)": round(x.gap_y.median(), 1),
         "predicate named %": pct(x.named), "different product code %": pct(~x.same_pc),
-        "same-code pool (median)": int(x.n_same_code_candidates.median())}), include_groups=False)
+        "same-code pool (median)": int(round(x.n_same_code_candidates.median()))}), include_groups=False)
     g = g.sort_values("n", ascending=False).reset_index(); g["n"] = g.n.astype(int)
     g["same-code pool (median)"] = g["same-code pool (median)"].astype(int)
     md += [table(g, list(g.columns)), ""]

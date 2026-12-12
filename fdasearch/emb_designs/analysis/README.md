@@ -267,6 +267,7 @@ The error analysis covers the test split: the 4,843 queries with a primary predi
 | Orthopedic | 638 | 72.3 | 68.5 | **69.9** | 68.2 | 77 | 258 | 20 |
 | Obstetrics/Gynecology | 155 | 71.6 | **71.6** | 69.0 | 69.0 | 66 | 84 | 11 |
 | Physical Medicine | 164 | 66.5 | 60.4 | **61.6** | 59.8 | 60 | 98 | 5 |
+| (panel unknown in FDA metadata) | 103 | 92.2 | **89.3** | 85.4 | 86.4 | 75 | 52 | 19 |
 
 The column definitions are:
 - **Predicate named:** at least half the distinctive words (four letters or more) of the predicate's device name appear in the summary.
@@ -291,8 +292,8 @@ The column definitions are:
 | splade only | 2.4 | 42.2 | 25.0 | 3.6 | 64 | 18 |
 
 - **How often they disagree:** 22% of queries. Plain RRF turns two-model agreement into a hit 83–98% of the time, but a lone find only 41–43% of the time.
-- **Neural models against TF-IDF:** in 115 queries (2.4%) a neural model has the primary in its top 10 while TF-IDF ranks it beyond 100. The plain ensemble recovers only 23% of these.
-- **The reverse:** in 18 queries TF-IDF has it in its top 10 while both neural models rank it beyond 100. The plain ensemble recovers none.
+- **Neural models against TF-IDF:** in 115 queries (2.4%) a neural model has the primary in its top 10 while TF-IDF ranks it beyond 100. The plain ensemble recovers only 23% of these; the tuned fusion recovers 41%.
+- **The reverse:** in 18 queries TF-IDF has it in its top 10 while both neural models rank it beyond 100. The plain ensemble recovers none; the tuned fusion recovers 22%.
 - **F2LLM's lone finds are older predicates,** with a median gap of 5.9 years against 2.9 when all three agree.
 - **Total misses (12.9%)** are dominated by unnamed predicates (only 40% named), cross-code predicates (19%) and crowded codes (median pool 136).
 
@@ -316,23 +317,23 @@ The column definitions are:
 | Longest 25% of summaries | 1,211 | 82.3 | 78.3 | 80.0 | 79.9 |
 
 - **Naming the predicate** is the strongest single trait: 87.6 when named, 62.2 when not. The gap holds at every threshold of the naming definition (sensitivity table in `results/tables.md`).
-- **Old predicates are the one slice where a single model beats plain RRF.** F2LLM minus ensemble = +3.9 points, 95% CI [0.6, 6.8], n = 618. These predicates' corpus texts are shorter (median 1,305 vs 1,805 characters) and named less often (61% vs 80%). TF-IDF drops to 59.4 on them and pulls the fused rank down. The tuned fusion recovers most of this (70.4).
+- **Old predicates are the one slice where a single model beats plain RRF.** F2LLM minus ensemble = +3.9 points, 95% CI [0.6, 6.8], n = 618. These predicates' corpus texts are shorter (median 1,305 characters, against 1,720 for predicates up to 10 years older) and named less often (61% against 74%). TF-IDF drops to 59.4 on them and pulls the fused rank down. The tuned fusion recovers most of this (70.4).
 - **No K-number leakage.** The K-number never appears in the query text (0%), because the v2 bundle masks it.
 
 ### 6.4 Worked examples
 
 The examples are drawn at random per panel (fixed seed); full output is in [`results/examples.txt`](results/examples.txt). Ranks are the cited primary's position; "–" means outside that model's top 100.
 
-| Panel | New device | Cited primary | Ensemble | TF-IDF | F2LLM | SPLADE | What happened |
-|---|---|---|---|---|---|---|---|
-| Cardiovascular | Millipede70 Aspiration Catheter (K252392) | Millipede 070, 2025 (K250012) | 1 | 1 | 1 | 1 | Product-line continuation; all agree |
-| Radiology | LumenCare Azure (K262383) | LumenCare Azure Set, 2014 (K132874) | 1 | 1 | 1 | 1 | Brand name survives a 12-year gap |
-| Orthopedic | Alians Elbow S (K261191) | Alians Elbow Locking Plating System, 2016 (K152289) | 2 | 2 | 2 | 2 | A 2018 sibling clearance ranks first |
-| Clinical Chemistry | iLet Dosing Decision Software (K262763) | iLet DDS, 2023 (K232224) | 2 | 2 | 2 | 2 | The earlier iLet clearance ranks first |
-| Dental | SRGC-06 crowns (K261246) | Crown HT, 2024 (K242277) | 2 | 2 | 13 | 1 | Lexical models carry it |
-| Physical Medicine | Electric Wheelchair DH01126 (K252862) | Powered Wheelchair NXN20-209, 2024 (K241529) | 17 | 26 | 13 | 30 | Dozens of near-identical wheelchairs |
-| Orthopedic | Xpert PFP plates (K261038) | NCB periprosthetic trochanter plates, 2012 (K120772) | 16 | – | 7 | 57 | Lexical models return the maker's own Xpert line; F2LLM finds the functional match from another maker |
-| Radiology | BlineSlide lung-ultrasound AI (K261679) | Sonio Suspect, 2025 (K243614) | 56 | 9 | – | – | A regulatory analogue (AI ultrasound software, same product code), not a clinical look-alike |
+| Panel | New device | Cited primary | Ensemble | Tuned | TF-IDF | F2LLM | SPLADE | What happened |
+|---|---|---|---|---|---|---|---|---|
+| Cardiovascular | Millipede70 Aspiration Catheter (K252392) | Millipede 070, 2025 (K250012) | 1 | 1 | 1 | 1 | 1 | Product-line continuation; all agree |
+| Radiology | LumenCare Azure (K262383) | LumenCare Azure Set, 2014 (K132874) | 1 | 1 | 1 | 1 | 1 | Brand name survives a 12-year gap |
+| Orthopedic | Alians Elbow S (K261191) | Alians Elbow Locking Plating System, 2016 (K152289) | 2 | 2 | 2 | 2 | 2 | A 2018 sibling clearance ranks first |
+| Clinical Chemistry | iLet Dosing Decision Software (K262763) | iLet DDS, 2023 (K232224) | 2 | 2 | 2 | 2 | 2 | The earlier iLet clearance ranks first |
+| Dental | SRGC-06 crowns (K261246) | Crown HT, 2024 (K242277) | 2 | 2 | 2 | 13 | 1 | Lexical models carry it |
+| Physical Medicine | Electric Wheelchair DH01126 (K252862) | Powered Wheelchair NXN20-209, 2024 (K241529) | 17 | 20 | 26 | 13 | 30 | Dozens of near-identical wheelchairs |
+| Orthopedic | Xpert PFP plates (K261038) | NCB periprosthetic trochanter plates, 2012 (K120772) | 16 | 14 | – | 7 | 57 | Lexical models return the maker's own Xpert line; F2LLM finds the functional match from another maker |
+| Radiology | BlineSlide lung-ultrasound AI (K261679) | Sonio Suspect, 2025 (K243614) | 56 | 19 | 9 | – | – | A regulatory analogue (AI ultrasound software, same product code), not a clinical look-alike |
 
 A further manual check (`ensemble.py search`, not part of the generated files):
 - **OCT skin viewer K242924:** its 2009 predicate, VivoSight (K093520), was ranked 2 by both neural models but missed by TF-IDF, so the plain ensemble put it at 17.
@@ -344,7 +345,7 @@ A further manual check (`ensemble.py search`, not part of the generated files):
 |---|---|---|
 | Naming the predicate drives most of the success | 87.6 named vs 62.2 not; only 40% of all-model misses name it | Report unnamed-predicate pH@10 as its own number |
 | TF-IDF and SPLADE match brands and family names; F2LLM matches function | The Xpert PFP, SRGC-06 and wheelchair cases; F2LLM's lone finds have older predicates | Score each model on cross-maker predicates |
-| Vocabulary drift and short legacy summaries hurt lexical models on old predicates | F2LLM 71.4 vs ensemble 67.5 on predicates over 10 years older; their texts are 28% shorter | Partly addressed: tuned fusion 70.4; an age-specific boost was rejected on dev |
+| Vocabulary drift and short legacy summaries hurt lexical models on old predicates | F2LLM 71.4 vs ensemble 67.5 on predicates over 10 years older; their texts are 24% shorter | Partly addressed: tuned fusion 70.4; an age-specific boost was rejected on dev |
 | Crowded commodity codes lack a distinguishing signal | pH@10 falls from 88 to about 77 once the same-code pool passes 100 | Product-code and date features in a reranker |
 | Sibling clearances cap Hit@1 | Alians Elbow and iLet at rank 2 behind their own earlier versions | Count product-family hits separately |
 | Some predicates are regulatory analogues, not clinical look-alikes | BlineSlide cites a different-use AI ultrasound tool with the same product code | Same-product-code boost |
