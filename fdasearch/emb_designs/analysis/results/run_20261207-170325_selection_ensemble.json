@@ -1,0 +1,130 @@
+{
+ "members": [
+  "tfidf",
+  "f2llm",
+  "splade"
+ ],
+ "prim_hit10": 0.8094,
+ "recall10": 0.7439,
+ "order": 6,
+ "epoch": 3,
+ "candidates": [
+  {
+   "members": [
+    "tfidf",
+    "f2llm"
+   ],
+   "prim_hit10": 0.8011,
+   "recall10": 0.7342,
+   "order": 0,
+   "epoch": 2
+  },
+  {
+   "members": [
+    "tfidf",
+    "splade"
+   ],
+   "prim_hit10": 0.7948,
+   "recall10": 0.7247,
+   "order": 1,
+   "epoch": 2
+  },
+  {
+   "members": [
+    "tfidf",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.8002,
+   "recall10": 0.729,
+   "order": 2,
+   "epoch": 2
+  },
+  {
+   "members": [
+    "f2llm",
+    "splade"
+   ],
+   "prim_hit10": 0.7965,
+   "recall10": 0.7302,
+   "order": 3,
+   "epoch": 2
+  },
+  {
+   "members": [
+    "f2llm",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.7923,
+   "recall10": 0.7325,
+   "order": 4,
+   "epoch": 2
+  },
+  {
+   "members": [
+    "splade",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.7878,
+   "recall10": 0.7234,
+   "order": 5,
+   "epoch": 2
+  },
+  {
+   "members": [
+    "tfidf",
+    "f2llm",
+    "splade"
+   ],
+   "prim_hit10": 0.8094,
+   "recall10": 0.7439,
+   "order": 6,
+   "epoch": 3
+  },
+  {
+   "members": [
+    "tfidf",
+    "f2llm",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.8048,
+   "recall10": 0.7408,
+   "order": 7,
+   "epoch": 3
+  },
+  {
+   "members": [
+    "tfidf",
+    "splade",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.8036,
+   "recall10": 0.737,
+   "order": 8,
+   "epoch": 3
+  },
+  {
+   "members": [
+    "f2llm",
+    "splade",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.7998,
+   "recall10": 0.7361,
+   "order": 9,
+   "epoch": 3
+  },
+  {
+   "members": [
+    "tfidf",
+    "f2llm",
+    "splade",
+    "nomic_li"
+   ],
+   "prim_hit10": 0.8086,
+   "recall10": 0.7443,
+   "order": 10,
+   "epoch": 4
+  }
+ ],
+ "rule": "max dev primary Hit@10, then dev Recall@10, then fewer members"
+}
