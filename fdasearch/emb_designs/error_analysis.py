@@ -156,7 +156,7 @@ def cmd_buckets(a):
         for r in pick.itertuples():
             lines.append(f"- {r.k} {r.device_name!r} [{r.product_code}] -> primary {r.primary} {r.primary_name!r} "
                          f"[{r.primary_product_code}]; rank {a.a} {getattr(r, 'rank_' + a.a)}, {a.b} "
-                         f"{getattr(r, 'rank_' + a.b)}, ensemble {r.rank_ensemble}")
+                         f"{getattr(r, 'rank_' + a.b)}" + ("" if "ensemble" in (a.a, a.b) else f", ensemble {r.rank_ensemble}"))
             lines.append(f"  - query: {str(r.query_start)[:200]}...")
             lines.append(f"  - primary: {str(r.primary_text_start)[:200]}...")
         lines.append("")
