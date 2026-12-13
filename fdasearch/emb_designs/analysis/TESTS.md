@@ -44,7 +44,7 @@ clearance date (newest first). Scored with `evallib.evaluate`.
 |---|---|---|---|---|---|
 | Product code + recency | 4.1 | 16.2 | 26.8 | 4.8 | 30.1 |
 | TF-IDF, full text | 43.0 | – | 76.1 | 50.5 | 82.5 |
-| Ensemble (tuned RRF) | 46.0 | – | 82.7 | 54.1 | 88.6 |
+| Ensemble (tuned RRF) | 46.0 | 73.9 | 82.7 | 54.1 | 88.5 |
 
 Primary: n = 2,403 dev queries with a primary. Any cited: n = 2,445; a hit if any predicate the subject cites is ranked there
 (42% of dev subjects cite more than one). Both score only the submitter's own citations: other devices may be equally valid
@@ -64,10 +64,10 @@ How much of the score is name matching?
 
 **2a. Split by `leak_name`** (no re-encoding). Dev primary Hit@10:
 
-| | Predicate not named (1,849) | Predicate named (554) |
-|---|---|---|
-| Product code + recency | 25.6 | 30.7 |
-| Ensemble | 80.2 | 91.3 |
+| | Primary, not named (1,849) | Primary, named (554) | Any cited, not named (1,881) |
+|---|---|---|---|
+| Product code + recency | 25.6 | 30.7 | 28.3 |
+| Ensemble | 80.2 | 91.3 | 85.5 |
 
 **2b. Brand-masked queries** ([`masked_eval.py`](../masked_eval.py)): drop the device-name prefix, mask the subject's
 brand words and the cited predicates' names, re-encode, re-score all methods. Running.
