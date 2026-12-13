@@ -131,21 +131,24 @@ m = pd.read_parquet("v2/queries_masked.parquet").set_index("k")["query"]
 q["query"] = q.k.map(m).fillna(q["query"])   # dev/test masked, train unchanged
 ```
 
-## 3. Primary-label audit, 100 random dev rows (2026-12-13, in progress)
+## 3. Primary-label audit, 100 random dev + 20 random train rows (2026-12-13, in progress)
 
 **Question (TA).** Our answer key's primary predicate is chosen automatically (the first predicate K-number in the summary,
 `predicates_all[0]`). How often is that the device the summary actually treats as its primary predicate? The milestone
 checked only 12 random rows (11/12 correct).
 
-**Method.** [`make_audit_sheet.py`](../make_audit_sheet.py) draws 100 rows at random (seed 4705) from the 2,403 dev queries
-with a primary and writes [`results/label_audit_dev100.csv`](results/label_audit_dev100.csv): subject K-number, device name,
-FDA summary PDF link (all 100 checked to open), labeled primary with its name and FDA database page, all cited predicates,
-and blank `correct` (Y/N), `correct_k`, `note` columns. Rows alternate between reviewers (Julianna 34, Keyvan 33, Saumil 33).
+**Method.** [`make_audit_sheet.py`](../make_audit_sheet.py) draws, with seed 4705, 100 rows from the 2,403 dev queries with a
+primary (2024 decisions) and 20 rows from the train queries with a primary (2010–2023 decisions; older PDFs are more often
+scanned, so their labels may be worse). Test (2025–26) is not sampled. Output:
+[`results/label_audit_dev100_train20.csv`](results/label_audit_dev100_train20.csv): split, subject K-number, device name,
+FDA summary PDF link (all 120 checked to open), labeled primary with its name and FDA database page, all cited predicates,
+and blank `correct` (Y/N), `correct_k`, `note` columns. Rows alternate between reviewers (40 each).
 A reviewer opens the PDF, finds the device the summary names as its primary predicate (or, if none is named, the one the
 comparison is mainly against), and marks Y if it equals the labeled primary; otherwise N with the right K-number and a reason.
 The 20 rows of the November hand check were not excluded (that file is not in the repo); a small overlap does not bias the estimate.
 
-**Result.** Pending: "primary labels correct in X of 100 dev rows (X%, 95% interval)".
+**Result.** Pending. Report dev and train separately: "primary labels correct in X of 100 dev rows (X%, 95% interval)
+and Y of 20 train rows". Dev and test come from the same pipeline and similar recent PDFs, so dev stands in for test.
 
 Reproduce: `python make_audit_sheet.py V2/queries.parquet V2/corpus.parquet out.csv` (seconds).
 
