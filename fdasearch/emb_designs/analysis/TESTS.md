@@ -48,6 +48,24 @@ way. Reading the description is what closes the gap to 82.7.
 Numbers from a run that kept same-code devices only; `pc_recency.py` ranks other codes after them, which can change only
 queries with fewer than 10 same-code candidates. Reproduce: `python pc_recency.py V2_DIR OUT_DIR` (seconds).
 
+## Worked examples: what each search returns (dev, 2026-12-13)
+
+Same 5 random dev queries (seed 0). Cell = rank of the cited primary predicate (>100 = not in that method's top 100).
+Ensemble re-checked at dev primary Hit@10 82.73 in the same run.
+
+| Subject → primary (product code) | pc + recency | name search | TF-IDF | F2LLM | SPLADE | Ensemble |
+|---|---|---|---|---|---|---|
+| INNO SLA Mini Plus Implant → S-MINI Implant System (DZE) | >100 | 10 | 1 | 1 | 1 | 1 |
+| Orchid Safety Release Valve → earlier Orchid Safety Release Valve (QOI) | 1 | 3 | 1 | 1 | 1 | 1 |
+| QOCA Smart RT Contouring → AccuContour (QKB) | 27 | >100 | 13 | 3 | 11 | 6 |
+| InVision 1.5 Surgical Theatre → IMRIS iMRI 3T V (LNH) | 68 | >100 | 2 | 5 | 2 | 2 |
+| Grass MR Conditional Cup Electrodes → MR Conditional Cup/Webb Electrode (GXY) | 55 | 1 | 2 | 1 | 1 | 1 |
+
+Top results, in short:
+- **pc + recency** returns the right kind of device, newest first (e.g. the newest dental implants), with no way to tell which is the predicate.
+- **Name search** returns look-alike names: the same brand (other INNO SLA systems, QOCA Smart CXR) or an unrelated device sharing a brand word ("INVISION Total Ankle").
+- **Ensemble** finds renamed predicates (AccuContour, IMRIS) and the predicate inside a large same-code pool (S-MINI among dental implants). For QOCA it ranks AI-Rad Companion RT, a similar contouring tool, above the cited one.
+
 ## Dropped: device-name search
 
 [`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
