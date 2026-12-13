@@ -120,6 +120,10 @@ Dev Hit@10, original → masked. Columns are subsets of dev queries; each cell i
   Missed: manufacturer names ("Southern Implants", "iCardio.ai") and short codes ("FLASH EVD").
   So the masked number is a rough estimate, not exact.
 
+**Shared masked queries (standard from now on).** [`mask_queries.py`](../mask_queries.py) writes the same masked text for dev
+and test to `gs://coms4705-510k-data-515500/v2/queries_masked.parquet`. It has the columns of `queries.parquet`, with `query`
+masked and `query_orig` holding the original. The corpus is unchanged. All results from here on use masked queries.
+
 ## Dropped: device-name search
 
 [`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
