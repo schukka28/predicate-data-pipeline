@@ -15,8 +15,6 @@ Primary metrics are over the 2,403 dev queries that have a primary predicate.
 - **Reference device**: a device cited for support (e.g. a test method), not claimed as equivalent. It is excluded
   from the labels.
 - **Applicant**: the company that submitted the 510(k), from the FDA's 510(k) database (`device-510k.json.zip`).
-  - **Same applicant**: the subject and its primary predicate were submitted by the same company, typically an update of the company's own
-  earlier device.
   - **Different applicant**: the primary predicate belongs to another company. This is the startup case: a new company has no
   earlier devices, so its predicate is always someone else's.
   - Matched on the applicant name after lower-casing and removing punctuation and suffixes such as Inc, LLC and GmbH. Subsidiaries or
@@ -97,21 +95,20 @@ brand words and the cited predicates' brand words, re-encode, re-score all metho
 (dental, x-ray, laser) are kept so the query still says what the device is (a first version over-masked them).
 Short "heart monitor" queries: not run (cannot beat product-code browsing). Run: Colab T4, about 5 min.
 
-Dev Hit@10, original → masked. Applicant: is the subject's applicant the same as the primary's? (from `device-510k.json.zip`)
+Dev Hit@10, original → masked. Different applicant: the primary is another company's device (the startup case; see Terms).
 
-| | All (primary) | Any cited | Not named | Named | Different applicant | Same applicant |
-|---|---|---|---|---|---|---|
-| Product code + recency | 26.8 → 26.8 | 30.1 → 30.1 | 25.6 | 30.7 | 21.8 | 33.0 |
-| TF-IDF | 76.1 → 72.5 | 82.5 → 78.9 | 73.3 → 69.5 | 85.4 → 82.5 | 65.6 → 62.5 | 89.1 → 85.0 |
-| F2LLM | 77.2 → 70.3 | 84.1 → 77.4 | 73.7 → 67.8 | 89.0 → 78.5 | 65.5 → 61.2 | 91.7 → 81.6 |
-| SPLADE | 76.8 → 70.0 | 83.1 → 76.7 | 73.4 → 67.2 | 88.1 → 79.4 | 64.0 → 59.7 | 92.6 → 82.8 |
-| **Ensemble** | **82.7 → 77.4** | 88.5 → 83.4 | 80.2 → 74.6 | 91.3 → 86.6 | **73.9 → 68.5** | 93.7 → 88.4 |
+| | All (primary) | Any cited | Not named | Named | Different applicant |
+|---|---|---|---|---|---|
+| Product code + recency | 26.8 → 26.8 | 30.1 → 30.1 | 25.6 | 30.7 | 21.8 |
+| TF-IDF | 76.1 → 72.5 | 82.5 → 78.9 | 73.3 → 69.5 | 85.4 → 82.5 | 65.6 → 62.5 |
+| F2LLM | 77.2 → 70.3 | 84.1 → 77.4 | 73.7 → 67.8 | 89.0 → 78.5 | 65.5 → 61.2 |
+| SPLADE | 76.8 → 70.0 | 83.1 → 76.7 | 73.4 → 67.2 | 88.1 → 79.4 | 64.0 → 59.7 |
+| **Ensemble** | **82.7 → 77.4** | 88.5 → 83.4 | 80.2 → 74.6 | 91.3 → 86.6 | **73.9 → 68.5** |
 
 - Masking costs the ensemble about 5 points. It is still about 3x product-code browsing.
 - The fine-tuned embedders lose more (about 7) than TF-IDF (about 4), so they leaned on names more.
 - **Headline = different applicant, masked**: ensemble 68.5 vs. 21.8 for product-code browsing. Same-applicant
-  queries are not a use case, because a company reusing its own device doesn't need search. They are shown only because
-  they inflate the overall number (88.4 vs. 68.5).
+  queries are not reported (not a use case: a company reusing its own device doesn't need search).
 - Masking check: median 3% of query words masked (max 32%). On 10 random queries it is imperfect both ways.
   Over-masked: some generic words that appear in a predicate's name (e.g. "thyroglobulin", "voice", "puncture").
   Missed: manufacturer names ("Southern Implants", "iCardio.ai") and short codes ("FLASH EVD").
