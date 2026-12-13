@@ -3,6 +3,25 @@
 Running log of checks run after PR #3. All on the **v2** bundle, **dev** split only; test untouched.
 Primary metrics are over the 2,403 dev queries that have a primary predicate.
 
+## Search methods used here
+
+Common rules (all methods, `evallib.evaluate`): candidates = corpus devices cleared strictly before the subject, subject
+excluded; ranked by score; primary metrics over dev queries with a primary in the corpus (2,403 of 2,445).
+
+**v2 text.** Each device's `text` = device name + Indications for Use + Device Description (summary body if those sections
+were not found), with K-numbers masked and sentences mentioning predicates, substantial equivalence, 510(k) or reference
+devices dropped. A query's `query` is the subject's own `text`. The device name stays in, so a brand shared with the
+predicate can leak (`leak_name`: predicate name of 12+ characters appears verbatim; 24% of queries).
+
+| Method | Query | Searched | Score | Code |
+|---|---|---|---|---|
+| Product code + recency | subject's product code (no text) | earlier devices | same code first, then newest first | `pc_recency.py` |
+| Device-name search (dropped) | subject's `device_name` | earlier devices' `device_name` | TF-IDF word 1–2-grams, sublinear tf; ties newest first | `name_search.py` |
+| TF-IDF, full text | subject `query` | earlier devices' `text` | TF-IDF word 1–2-grams, sublinear tf, English stop words, min_df 2, max_df 0.5; cosine | `ensemble.py` / `runner.py` |
+| F2LLM-ft | `query` + task instruction | `text`, first 1,024 tokens | fine-tuned F2LLM-v2-0.6B, one vector per text (last token); cosine | `embed.py`, `ensemble.py` |
+| SPLADE-ft | `query` | `text`, 512-token windows max-pooled | fine-tuned sparse term weights over a 30k vocabulary; dot product | `embed.py`, `ensemble.py` |
+| Ensemble (tuned RRF) | the three above | – | sum over members of w / (10 + rank), w = TF-IDF 1.1, F2LLM 1.0, SPLADE 0.6; top 100 per member | `ensemble.py --fusion tuned` |
+
 ## 0. Reproduce PR #3 on dev (2026-12-12)
 
 `python ensemble.py eval --data V2 --emb EMB --fusion tuned --splits dev` on Colab CPU.
