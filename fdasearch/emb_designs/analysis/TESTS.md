@@ -14,11 +14,11 @@ Primary metrics are over the 2,403 dev queries that have a primary predicate.
 - **Any cited predicate**: any predicate the subject cites that is in the corpus and cleared before it (`positives`).
 - **Reference device**: a device cited for support (e.g. a test method), not claimed as equivalent. It is excluded
   from the labels.
-- **Applicant**: the company that submitted the 510(k), from the FDA's 510(k) database (`device-510k.json.zip`).
-  - **Different applicant**: the primary predicate belongs to another company. This is the startup case: a new company has no
-  earlier devices, so its predicate is always someone else's.
-  - Matched on the applicant name after lower-casing and removing punctuation and suffixes such as Inc, LLC and GmbH. Subsidiaries or
-  renamed companies therefore count as different.
+- **Applicant**: the company that submitted a 510(k), from the FDA 510(k) database (`device-510k.json.zip`).
+- **Startup case**: dev queries whose primary predicate was submitted by a different company than the subject. A new
+  company has no earlier devices, so its predicate is always another company's. Companies are matched on applicant name
+  after lower-casing and removing punctuation and suffixes such as Inc, LLC and GmbH (so subsidiaries or renamed companies
+  count as different).
 - **Hit@k**: the share of queries where the correct device is in the top k results. For primary metrics the correct device is the primary.
   For any cited, it is any cited predicate.
 - **Named / not named** (`leak_name`): whether a predicate's name (12+ characters) appears verbatim in the query.
@@ -95,9 +95,9 @@ brand words and the cited predicates' brand words, re-encode, re-score all metho
 (dental, x-ray, laser) are kept so the query still says what the device is (a first version over-masked them).
 Short "heart monitor" queries: not run (cannot beat product-code browsing). Run: Colab T4, about 5 min.
 
-Dev Hit@10, original → masked. Different applicant: the primary is another company's device (the startup case; see Terms).
+Dev Hit@10, original → masked. Startup case: queries whose primary is another company's device (see Terms).
 
-| | All (primary) | Any cited | Not named | Named | Different applicant |
+| | All (primary) | Any cited | Not named | Named | Startup case |
 |---|---|---|---|---|---|
 | Product code + recency | 26.8 → 26.8 | 30.1 → 30.1 | 25.6 | 30.7 | 21.8 |
 | TF-IDF | 76.1 → 72.5 | 82.5 → 78.9 | 73.3 → 69.5 | 85.4 → 82.5 | 65.6 → 62.5 |
@@ -107,8 +107,8 @@ Dev Hit@10, original → masked. Different applicant: the primary is another com
 
 - Masking costs the ensemble about 5 points. It is still about 3x product-code browsing.
 - The fine-tuned embedders lose more (about 7) than TF-IDF (about 4), so they leaned on names more.
-- **Headline = different applicant, masked**: ensemble 68.5 vs. 21.8 for product-code browsing. Same-applicant
-  queries are not reported (not a use case: a company reusing its own device doesn't need search).
+- **Headline = startup case, masked**: ensemble 68.5 vs. 21.8 for product-code browsing. Queries where the
+  company reuses its own device are not reported: that company does not need search.
 - Masking check: median 3% of query words masked (max 32%). On 10 random queries it is imperfect both ways.
   Over-masked: some generic words that appear in a predicate's name (e.g. "thyroglobulin", "voice", "puncture").
   Missed: manufacturer names ("Southern Implants", "iCardio.ai") and short codes ("FLASH EVD").
