@@ -80,6 +80,12 @@ queries with fewer than 10 same-code candidates. Reproduce: `python pc_recency.p
 
 ## 2. Masking: does the score survive without names in the query? (2026-12-13)
 
+**In short.** Each dev query is a real 510(k)'s own description, and the correct answer is the predicate that submission
+actually cited. Some queries contain brand names that give the answer away, so we mask those words and score the search
+again. We look most closely at queries where the predicate belongs to a different company, because that is where
+someone genuinely needs search. There, after masking, the ensemble finds the predicate in its top 10 for 68.5% of
+queries (73.9% before masking); browsing by product code finds it for 21.8%.
+
 **Question (TA).** v2 queries contain the device name, and 23% name the primary predicate verbatim (`leak_name`).
 How much of the score is name matching?
 
