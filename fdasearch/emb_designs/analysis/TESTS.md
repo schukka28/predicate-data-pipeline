@@ -15,7 +15,7 @@ Primary metrics are over the 2,403 dev queries that have a primary predicate.
 - **Reference device**: a device cited for support (e.g. a test method), not claimed as equivalent. It is excluded
   from the labels.
 - **Applicant**: the company that submitted a 510(k), from the FDA 510(k) database (`device-510k.json.zip`).
-- **Predicate from another company**: dev queries whose primary predicate was submitted by a different company than the subject (the startup case). A new
+- **Predicate from another company**: dev queries whose primary predicate was submitted by a different company than the subject. A new
   company has no earlier devices, so its predicate is always another company's. Companies are matched on applicant name
   after lower-casing and removing punctuation and suffixes such as Inc, LLC and GmbH (so subsidiaries or renamed companies
   count as different).
