@@ -26,6 +26,18 @@ its predicate's name (e.g. "Orchid Safety Release Valve" → itself, rank 3) and
 brand ("QOCA image Smart RT Contouring System" → "AccuContour", rank 19,608). That is the first-time / cross-company case
 the tool is for.
 
-**Next.** Split by same vs. different manufacturer and first-time applicants.
+**Query variants** (same name index, only the query changes; run on a laptop, not in the script yet):
+
+| Query | Hit@1 | Hit@5 | Hit@10 |
+|---|---|---|---|
+| Subject's own brand name (above) | 29.8 | 46.2 | 51.4 |
+| FDA generic device type only (e.g. "Unit, X-Ray, Extraoral With Timer") | 0.9 | 2.8 | 4.9 |
+| Generic type + intended-use text | 20.9 | 37.5 | 43.6 |
+
+The brand-name query is an upper bound: many 510(k)s are a company's next version of its own product, and a startup has no
+such name to type. Generic type vs. brand-heavy device names nearly never matches. Intended-use text often names the product,
+which brings the brand back. A realistic manual workflow is browsing the product code (next test).
+
+**Next.** Product code + recency baseline; split by same vs. different manufacturer and first-time applicants.
 
 Reproduce: `python name_search.py V2_DIR OUT_DIR` (≈30 s on a laptop CPU).
