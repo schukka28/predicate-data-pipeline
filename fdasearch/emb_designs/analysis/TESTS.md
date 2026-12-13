@@ -158,8 +158,8 @@ primary. Each query goes into one of four **buckets** for a pair of methods: **b
 **only A**, **only B**, **both miss**. A = TF-IDF; B = F2LLM-ft (the best single fine-tuned model) or the ensemble.
 Step 1 (`ranks`) encodes the masked queries and saves each query's primary rank per method; step 2 (`buckets`) counts and
 samples examples. Ran on CPU (about 35 min for step 1; Apple MPS crashed). Masked primary Hit@10 from this run: TF-IDF 72.5,
-F2LLM 70.3, SPLADE 70.0, ensemble 77.6 (77.4 in test 2b; the masked file differs from 2b's in-script masking on a few
-queries). Full reports with examples: [`results/errors_dev_masked/`](results/errors_dev_masked/).
+F2LLM 70.3, SPLADE 70.0, ensemble 77.6 (77.4 in test 2b; the 0.2-point gap is not yet explained, possibly CPU vs. GPU encoding
+as in test 0). Full reports with examples: [`results/errors_dev_masked/`](results/errors_dev_masked/).
 
 **Counts, TF-IDF vs F2LLM-ft.**
 
