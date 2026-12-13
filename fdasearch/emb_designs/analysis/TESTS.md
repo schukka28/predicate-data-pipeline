@@ -109,7 +109,9 @@ Dev Hit@10, original → masked. Applicant: is the subject's applicant the same 
 
 - Masking costs the ensemble about 5 points. It is still about 3x product-code browsing.
 - The fine-tuned embedders lose more (about 7) than TF-IDF (about 4), so they leaned on names more.
-- **Startup case** (different applicant, masked): ensemble 68.5 vs 21.8 for product-code browsing.
+- **Headline = different applicant, masked**: ensemble 68.5 vs. 21.8 for product-code browsing. Same-applicant
+  queries are not a use case, because a company reusing its own device doesn't need search. They are shown only because
+  they inflate the overall number (88.4 vs. 68.5).
 - Masking check: median 3% of query words masked (max 32%). On 10 random queries it is imperfect both ways.
   Over-masked: some generic words that appear in a predicate's name (e.g. "thyroglobulin", "voice", "puncture").
   Missed: manufacturer names ("Southern Implants", "iCardio.ai") and short codes ("FLASH EVD").
