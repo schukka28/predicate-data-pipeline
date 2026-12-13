@@ -57,7 +57,7 @@ way. Reading the description is what closes the gap to 82.7.
 Numbers from a run that kept same-code devices only; `pc_recency.py` ranks other codes after them, which can change only
 queries with fewer than 10 same-code candidates. Reproduce: `python pc_recency.py V2_DIR OUT_DIR` (seconds).
 
-## 2. Masking: does the score survive without names in the query? (2026-12-13, in progress)
+## 2. Masking: does the score survive without names in the query? (2026-12-13)
 
 **Question (TA).** v2 queries contain the device name, and 23% name the primary predicate verbatim (`leak_name`).
 How much of the score is name matching?
@@ -72,7 +72,25 @@ How much of the score is name matching?
 **2b. Brand-masked queries** ([`masked_eval.py`](../masked_eval.py)): drop the device-name prefix, mask the subject's
 brand words and the cited predicates' brand words, re-encode, re-score all methods. Words common in device names
 (dental, x-ray, laser) are kept so the query still says what the device is (a first version over-masked them).
-Full dev run pending on a Colab GPU. Short "heart monitor" queries: not run (cannot beat product-code browsing).
+Short "heart monitor" queries: not run (cannot beat product-code browsing). Run: Colab T4, about 5 min.
+
+Dev Hit@10, original → masked. Applicant: is the subject's applicant the same as the primary's? (from `device-510k.json.zip`)
+
+| | All (primary) | Any cited | Not named | Named | Different applicant | Same applicant |
+|---|---|---|---|---|---|---|
+| Product code + recency | 26.8 → 26.8 | 30.1 → 30.1 | 25.6 | 30.7 | 21.8 | 33.0 |
+| TF-IDF | 76.1 → 72.5 | 82.5 → 78.9 | 73.3 → 69.5 | 85.4 → 82.5 | 65.6 → 62.5 | 89.1 → 85.0 |
+| F2LLM | 77.2 → 70.3 | 84.1 → 77.4 | 73.7 → 67.8 | 89.0 → 78.5 | 65.5 → 61.2 | 91.7 → 81.6 |
+| SPLADE | 76.8 → 70.0 | 83.1 → 76.7 | 73.4 → 67.2 | 88.1 → 79.4 | 64.0 → 59.7 | 92.6 → 82.8 |
+| **Ensemble** | **82.7 → 77.4** | 88.5 → 83.4 | 80.2 → 74.6 | 91.3 → 86.6 | **73.9 → 68.5** | 93.7 → 88.4 |
+
+- Masking costs the ensemble about 5 points. It is still about 3x product-code browsing.
+- The fine-tuned embedders lose more (about 7) than TF-IDF (about 4), so they leaned on names more.
+- **Startup case** (different applicant, masked): ensemble 68.5 vs 21.8 for product-code browsing.
+- Masking check: median 3% of query words masked (max 32%). On 10 random queries it is imperfect both ways.
+  Over-masked: some generic words that appear in a predicate's name (e.g. "thyroglobulin", "voice", "puncture").
+  Missed: manufacturer names ("Southern Implants", "iCardio.ai") and short codes ("FLASH EVD").
+  So the masked number is a rough estimate, not exact.
 
 ## Dropped: device-name search
 
