@@ -57,6 +57,21 @@ way. Reading the description is what closes the gap to 82.7.
 Numbers from a run that kept same-code devices only; `pc_recency.py` ranks other codes after them, which can change only
 queries with fewer than 10 same-code candidates. Reproduce: `python pc_recency.py V2_DIR OUT_DIR` (seconds).
 
+## 2. Masking: does the score survive without names in the query? (2026-12-13, in progress)
+
+**Question (TA).** v2 queries contain the device name, and 23% name the primary predicate verbatim (`leak_name`).
+How much of the score is name matching?
+
+**2a. Split by `leak_name`** (no re-encoding). Dev primary Hit@10:
+
+| | Predicate not named (1,849) | Predicate named (554) |
+|---|---|---|
+| Product code + recency | 25.6 | 30.7 |
+| Ensemble | 80.2 | 91.3 |
+
+**2b. Brand-masked queries** ([`masked_eval.py`](../masked_eval.py)): drop the device-name prefix, mask the subject's
+brand words and the cited predicates' names, re-encode, re-score all methods. Running.
+
 ## Dropped: device-name search
 
 [`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
