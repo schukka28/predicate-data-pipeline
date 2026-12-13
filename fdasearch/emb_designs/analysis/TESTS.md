@@ -3,6 +3,29 @@
 Running log of checks run after PR #3. All on the **v2** bundle, **dev** split only; test untouched.
 Primary metrics are over the 2,403 dev queries that have a primary predicate.
 
+## Terms
+
+- **510(k)**: a premarket submission to the FDA. It clears a new medical device by showing it is "substantially
+  equivalent" to a device already on the market.
+- **Subject**: the device whose 510(k) we use as the query.
+- **Predicate**: an earlier, already-cleared device that the subject claims equivalence to. A subject may cite several.
+- **Primary predicate**: in v2, the first predicate K-number cited in the subject's summary (`predicates_all[0]`), counted
+  only if that device is in the corpus and was cleared before the subject. Otherwise the query has no primary.
+- **Any cited predicate**: any predicate the subject cites that is in the corpus and cleared before it (`positives`).
+- **Reference device**: a device cited for support (e.g. a test method), not claimed as equivalent. It is excluded
+  from the labels.
+- **Applicant**: the company that submitted the 510(k), from the FDA's 510(k) database (`device-510k.json.zip`).
+  - **Same applicant**: the subject and its primary predicate were submitted by the same company, typically an update of the company's own
+  earlier device.
+  - **Different applicant**: the primary predicate belongs to another company. This is the startup case: a new company has no
+  earlier devices, so its predicate is always someone else's.
+  - Matched on the applicant name after lower-casing and removing punctuation and suffixes such as Inc, LLC and GmbH. Subsidiaries or
+  renamed companies therefore count as different.
+- **Hit@k**: the share of queries where the correct device is in the top k results. For primary metrics the correct device is the primary.
+  For any cited, it is any cited predicate.
+- **Named / not named** (`leak_name`): whether a predicate's name (12+ characters) appears verbatim in the query.
+- **Masked**: the query with brand words removed (test 2b).
+
 ## Search methods used here
 
 Common rules (all methods, `evallib.evaluate`): candidates = corpus devices cleared strictly before the subject, subject
