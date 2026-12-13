@@ -40,11 +40,15 @@ code and browses the 510(k)s cleared under it, newest first?
 **Method.** [`pc_recency.py`](../pc_recency.py). No text: earlier devices with the subject's product code, ranked by
 clearance date (newest first). Scored with `evallib.evaluate`.
 
-| Dev, primary predicate (n = 2,403) | Hit@1 | Hit@5 | Hit@10 | MRR |
-|---|---|---|---|---|
-| Product code + recency | 4.1 | 16.2 | 26.8 | 11.2 |
-| TF-IDF, full text | 43.0 | – | 76.1 | 54.7 |
-| Ensemble (tuned RRF) | 46.0 | – | 82.7 | 58.5 |
+| Dev | Primary Hit@1 | Primary Hit@5 | Primary Hit@10 | Any cited Hit@1 | Any cited Hit@10 |
+|---|---|---|---|---|---|
+| Product code + recency | 4.1 | 16.2 | 26.8 | 4.8 | 30.1 |
+| TF-IDF, full text | 43.0 | – | 76.1 | 50.5 | 82.5 |
+| Ensemble (tuned RRF) | 46.0 | – | 82.7 | 54.1 | 88.6 |
+
+Primary: n = 2,403 dev queries with a primary. Any cited: n = 2,445; a hit if any predicate the subject cites is ranked there
+(42% of dev subjects cite more than one). Both score only the submitter's own citations: other devices may be equally valid
+predicates, so every number is a lower bound.
 
 **Finding.** The product code narrows ~40,000 earlier devices to a median of 101, but recency alone puts the primary in the
 top 10 only 27% of the time (Hit@50 57.5). 11% of primaries sit under a different product code and are unreachable this
