@@ -2,7 +2,8 @@
 
   orig    the v2 query as is (device name + Indications for Use + Device Description); saved query vectors
   masked  the same text with the device-name prefix removed, the subject's own name and brand words masked
-          (predx distinctive tokens and words marked (R)/TM), and the cited predicates' names masked (predx strict)
+          (rare name tokens and words marked (R)/TM), and the cited predicates' brand words masked. Words common in
+          device names (dental, x-ray, laser...) are kept, so the query still says what the device is.
 
 Corpus, candidates and labels are unchanged. Methods: product code + recency, TF-IDF, F2LLM-ft, SPLADE-ft, tuned RRF.
 Primary Hit@1/5/10 and any-cited Hit@10, overall and split by v2's `leak_name` flag (predicate named in the query) and,
@@ -18,23 +19,42 @@ import pandas as pd
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))   # repo root, for predx
 import evallib as E
 import ensemble as EN
-from predx.leakage import NAME_TOKEN, _name_regex, distinctive_tokens, mask_query_text
+from predx.leakage import NAME_TOKEN, distinctive_tokens
 
 TM_WORD = re.compile(r"([A-Za-z0-9][A-Za-z0-9\-]*)\s*[®™]")
 
 
-def mask_brands(query, own_name, gold_names):
+def common_tokens(device_names, min_names=50):
+    """Ordinary device vocabulary: tokens found in at least `min_names` corpus device names (dental, x-ray, system...)."""
+    df = {}
+    for n in device_names:
+        for t in set(re.findall(r"[a-z0-9][a-z0-9\-]+", re.sub(r"[™®©]", "", n or "").lower())):
+            df[t] = df.get(t, 0) + 1
+    return {t for t, c in df.items() if c >= min_names}
+
+
+def brand_tokens(name, common):
+    """Rare (brand-like) words of a device name: predx distinctive tokens minus ordinary device vocabulary."""
+    return {t for t in distinctive_tokens(name or "") if t not in common}
+
+
+def mask_tokens(text, toks):
+    for t in sorted(toks, key=len, reverse=True):
+        text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])", NAME_TOKEN, text, flags=re.I)
+    return text
+
+
+def mask_brands(query, own_name, gold_names, common):
+    """Remove the device-name prefix; mask brand words (rare name tokens, words marked (R)/TM) of the subject and of its
+    cited predicates. Generic words such as 'dental' or 'x-ray' stay, so the text still says what the device is."""
     text = query
     if own_name and text.lower().startswith(own_name.lower()):
         text = text[len(own_name):]
-    clean_own = re.sub(r"[™®©]", "", own_name or "").strip()
-    if clean_own:
-        text = _name_regex(clean_own).sub(NAME_TOKEN, text)
-    toks = distinctive_tokens(own_name or "") | {m.lower() for m in TM_WORD.findall(query)}
-    for t in sorted(toks, key=len, reverse=True):
-        text = re.sub(r"(?<![A-Za-z0-9])" + re.escape(t) + r"(?![A-Za-z0-9])", NAME_TOKEN, text, flags=re.I)
-    text, _ = mask_query_text(text, "strict", gold_names)
-    return text.strip()
+    toks = brand_tokens(own_name, common) | {m.lower() for m in TM_WORD.findall(query)}
+    for g in gold_names:
+        toks |= brand_tokens(g, common)
+    toks -= common
+    return mask_tokens(text, toks).strip()
 
 
 def applicants(data_dir):
@@ -69,7 +89,8 @@ def main():
     dev["leak_name"] = dev.leak_name.fillna(False).astype(bool)
     name_of = dict(zip(ens.corpus.k, ens.corpus.device_name.fillna("")))
 
-    masked = [mask_brands(q, name_of.get(k, ""), [name_of.get(p, "") for p in pos])
+    common = common_tokens(ens.corpus.device_name.fillna("").tolist())
+    masked = [mask_brands(q, name_of.get(k, ""), [name_of.get(p, "") for p in pos], common)
               for q, k, pos in zip(dev["query"], dev.k, dev.positives)]
     pd.DataFrame({"k": dev.k, "orig": dev["query"], "masked": masked}).to_csv(os.path.join(a.out, "queries_masked.csv"), index=False)
     print(f"dev queries: {len(dev)}; masked tokens per query (median): "

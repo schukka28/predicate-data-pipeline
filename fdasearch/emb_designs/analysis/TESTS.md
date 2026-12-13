@@ -70,7 +70,9 @@ How much of the score is name matching?
 | Ensemble | 80.2 | 91.3 | 85.5 |
 
 **2b. Brand-masked queries** ([`masked_eval.py`](../masked_eval.py)): drop the device-name prefix, mask the subject's
-brand words and the cited predicates' names, re-encode, re-score all methods. Running.
+brand words and the cited predicates' brand words, re-encode, re-score all methods. Words common in device names
+(dental, x-ray, laser) are kept so the query still says what the device is (a first version over-masked them).
+Full dev run pending on a Colab GPU. Short "heart monitor" queries: not run (cannot beat product-code browsing).
 
 ## Dropped: device-name search
 
