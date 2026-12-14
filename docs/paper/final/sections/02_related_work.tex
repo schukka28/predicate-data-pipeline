@@ -1,0 +1,42 @@
+% =====================================================================================================
+% Related Work -- owner: Saumil Harsha Chukka (written)
+% Every citation was checked against its publisher or arXiv page (December 2026).
+% =====================================================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{The 510(k) predicate record.}
+Work on predicates has so far been descriptive. \citet{pai2021genealogy} mined about 78,000 510(k) summaries to map
+predicate ``genealogies''. \citet{muehlematter2023predicate} traced the predicate networks of AI/ML devices and found
+that over a third descend from devices without any AI/ML component. \citet{kadakia2023recalled} showed that devices
+cleared on recalled predicates are 6.4 times as likely to be recalled themselves. These studies read the citation
+graph after the fact. We use the same citations as supervision, to rank candidate predicates \emph{before} a
+submission is written. We know of no prior work that frames predicate selection as retrieval.
+
+\paragraph{Document-to-document retrieval with citations as labels.}
+The closest tasks are patent prior-art search, which matches a full application against earlier
+filings~\citep{shalaby2019patent,risch2021patentmatch,suzgun2023hupd}, and scientific-document similarity, where
+SPECTER learns from citation links~\citep{cohan2020specter}. As in those tasks, our queries are long technical
+documents in a specialized vocabulary, and the labels are what an author chose to cite, which undercounts the valid
+answers. In biomedicine, MedCPT showed that contrastive training on in-domain relevance signals beats general-purpose
+encoders~\citep{jin2023medcpt}. That result motivates our fine-tuning on (subject, predicate) pairs.
+
+\paragraph{Lexical, dense and learned-sparse retrievers.}
+Term weighting~\citep{salton1988termweighting} and BM25~\citep{robertson2009bm25} remain hard to beat out of domain:
+on BEIR, BM25 outperformed most zero-shot dense retrievers~\citep{thakur2021beir}, and our zero-shot results repeat
+this finding in a regulatory domain. Dense bi-encoders~\citep{reimers2019sbert,karpukhin2020dpr} are trained with
+InfoNCE~\citep{oord2018cpc} on in-batch and mined hard negatives~\citep{xiong2021ance}, ideally with likely false
+negatives removed~\citep{qu2021rocketqa}. This recipe underlies the general-purpose embedders we evaluate and fine-tune: E5,
+BGE, Nomic Embed, Qwen3-Embedding, EmbeddingGemma and
+F2LLM~\citep{wang2022e5,xiao2023cpack,chen2024bgem3,nussbaum2024nomic,zhang2025qwen3embedding,vera2025embeddinggemma,zhang2025f2llm,zhang2026f2llmv2}.
+They are compared on MTEB~\citep{muennighoff2023mteb}, which contains no regulatory text. GradCache makes large
+contrastive batches fit on one GPU~\citep{gao2021gradcache}. Learned-sparse SPLADE keeps exact term matching but
+learns term weights and expansions, with a FLOPS penalty for
+sparsity~\citep{formal2021splade,formal2021spladev2,paria2020flops,geng2024inferencefree}. Late-interaction models
+such as ColBERT keep one vector per token and score with MaxSim~\citep{khattab2020colbert}.
+
+\paragraph{Hybrid retrieval and rank fusion.}
+Lexical and dense retrievers fail on different queries, so combining them helps~\citep{luan2021sparse}. Reciprocal
+rank fusion (RRF) needs no score calibration and has one constant, usually $k{=}60$~\citep{cormack2009rrf}.
+\citet{bruch2023fusion} showed that RRF is sensitive to $k$. We observe the same: tuning $k$ and per-model weights
+on dev adds 0.7--0.8 test points over $k{=}60$ with the same models (\cref{sec:exp-ensemble}).

@@ -1,0 +1,57 @@
+% =====================================================================================================
+% Data -- owner: Julianna Lamm. Paragraphs "Dataset", "Checks" and "Data split" and Figure 1 are moved here verbatim
+% from docs/paper/dataset_and_split.tex (citations switched to author-year).
+% Outline guidance still open: give an example or two of an input (query text) and its ground-truth output
+% (the cited primary predicate) so the task is concrete -- a small table works well.
+% Space: Figure 1 is a full-width float. The chronological-split figure (figures/split_fig.tex) is not included to
+% save about a third of a page; un-comment the \input below to restore it.
+% Label audit: Saumil's 40 rows of label_audit_dev100_train20 -> 39 of 40 primary labels correct (row 84, K240381,
+% table order mis-read because of OCR-garbled K-numbers). Combine with the other 80 rows for the final number.
+% =====================================================================================================
+\section{Data}
+\label{sec:data}
+
+\paragraph{Dataset.} Figure~\ref{fig:pipeline} follows the build from the openFDA export to the final splits,
+in the manner of a PRISMA flow diagram~\citep{page2021prisma} and the per-stage accounting of web-scale corpora~\citep{penedo2023refinedweb,soldaini2024dolma}: bar width is the number of devices, and gray is what a stage removed. Of 176,683 clearances, 48,951 are K-number decisions from 2010 on with a
+510(k) Summary; we retrieved 48,521 of the PDFs. Text comes from the PDF text layer, with OCR for image-only
+files, and a closure fetch adds the 1,021 cited predicates that were not yet in the corpus, mostly cleared
+before 2010. After removing duplicates and 220 files with too little text or no metadata, the corpus has 49,238
+devices (1985--2026). Of the 48,408 subjects cleared from 2010, 4,128 cite no predicate and 11,076 cite only
+devices outside the corpus; the other 33,204 are our queries.
+
+\input{figures/pipeline_fig}
+
+\paragraph{Checks.}The green boxes in Figure~\ref{fig:pipeline} list what we verified at each stage, and the counts
+reconcile at every step. We checked extraction against PDFs read by hand (the primary predicate is right on seven
+of seven) and against a second implementation, \texttt{predx}, which picks the same primary predicate on 95.9\% of
+2,822 sampled digital documents from 2010 on. OCR noise hurts downstream NLP~\citep{vanstrien2020ocr}, so we track its share by era
+(18.9\% of devices before 2010, 2.0\% for 2010--2023, none since). Our labels are citations, as in
+PatentMatch~\citep{risch2021patentmatch}: they record what a summary cites, not every valid predicate. Label
+errors can change benchmark conclusions~\citep{northcutt2021labelerrors}, so we hand-labelled 20 dev summaries (12
+random; 8 chosen for reference devices or 3+ citations) and re-read 100 summaries from 2024--2026 with an LLM
+(Gemma~4~31B). Primary predicates are reliable (11 of 12), full predicate lists are not (precision 0.37 on the
+random 12, 0.70 against the LLM), so our main metric uses the primary predicate only. Train--test overlap
+inflates scores in open-domain QA~\citep{lewis2021overlap}, so we also measure leakage on the final text: K-numbers are masked and
+sentences mentioning predicates or substantial equivalence are dropped (47\% of test queries lose one), yet the
+gold predicate's name still appears verbatim in 24\% of test queries, which favours lexical methods.
+
+\paragraph{Data split.}We split by the subject's decision date because the task looks forward: a new device is
+matched to devices already cleared, so training on earlier clearances and testing on later ones is the setting we
+want to measure. A random split is not. It puts later devices in training, and a later device often cites the same
+predicate: in a random 85/15 split of the 29,879 queries with a primary predicate, 33\% of held-out subjects would
+have their primary predicate cited by a training subject cleared after them (52\% would have it in the training
+pairs at all, against 31\% for our test split); in ours none can. Random splits give overly optimistic
+estimates~\citep{sogaard2021random}, language models degrade on text from beyond their training
+period~\citep{lazaridou2021mind}, and time-consistent evaluation has been argued for in malware
+detection~\citep{pendlebury2019tesseract} and recommendation~\citep{ji2020leakage}. Patent models also decay over
+time~\citep{suzgun2023hupd}, as does retrieval quality over evolving collections~\citep{alkhalifa2023longeval}.
+Our data shift in the same way: the candidate pool
+grows (median 25,198 earlier devices for a training query, 46,331 for a test query), so the test split measures
+retrieval of recent predicates, not recall of old pairs. Training starts in 2010 because earlier clearances enter
+only as candidates: the corpus holds 830 devices from before 2010 against 2,470 cleared in 2010 alone, and they
+are harder to read (19\% need OCR against 2.0\%; a Description is found for 58\% against 79\%). Dev is a full
+year (2024) that precedes test, so model choices never see the test period.
+
+% \input{figures/split_fig}
+
+\todo{Example query and gold predicate (Julianna).}

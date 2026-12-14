@@ -1,0 +1,32 @@
+% =====================================================================================================
+% Introduction -- owner: Julianna Lamm (text transferred from the shared outline, unedited apart from LaTeX markup)
+% Outline guidance: explain the problem, why it is difficult, interesting or important, how and why current methods
+% succeed or fail, and the key ideas of the approach and results. Near the end, state the contributions or main
+% findings succinctly.
+% Numbers for the contributions paragraph (test): final system 81.9 pH@10 vs. TF-IDF 76.2 and product-code browsing
+% 25.9; best single fine-tuned model EmbeddingGemma 77.7; masked-query and other-company results from Exp. 4.
+% =====================================================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The FDA classifies medical devices into several regulatory categories each with their own pathway required for
+clearance and commercial sale. Most Class I (lowest risk) and some Class II Devices (moderate risk) need no premarket
+submission for clearance, such as bandages, tongue depressors or stethoscopes. Devices that are low to moderate risk
+(Class II and III) can choose between two pathways: De Novo or 510(k) clearance depending on whether a similar device
+(``predicate'') already exists on the U.S.\ market. Devices that have a predicate will file for 510(k) Clearance which
+proves the device is ``substantially equivalent'' to its predicate. Where no predicate exists, the device will request
+De Novo Classification. 510(k) submissions are significantly cheaper, less complex, and have much faster review
+timelines when compared to De Novo Classification requests.
+
+To clear a medical device through the FDA's 510(k) pathway, a company has to show it's ``substantially equivalent'' to
+a device that's already been cleared, called the predicate. Choosing the predicate is a big strategic decision, and
+today it's mostly done by hand with keyword searches through the FDA database. Keyword search falters, because the
+same technology can be described with different vocabulary and acronyms across companies and years. That is, words
+that have similar meanings, but do not match exactly, are frequently missed.
+
+We propose a retrieval model that, given a new device's description, finds its most likely predicates among the tens
+of thousands of devices previously cleared through the 510(k) pathway. We fine-tune a pretrained embedding model using
+techniques such as contrastive learning on (device, predicate) pairs extracted from public 510(k) summaries, and
+compare it against BM25 keyword search and off-the-shelf embedding models.
+
+\todo{Contributions / main findings paragraph (Julianna).}
