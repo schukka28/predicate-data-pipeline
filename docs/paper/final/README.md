@@ -8,7 +8,8 @@ pdflatex main && bibtex main && pdflatex main && pdflatex main     # -> main.pdf
 python figures/make_figures.py                                    # regenerate Figures 2 and 3 (pandas, matplotlib)
 ```
 
-For submission, uncomment `\showinstructionsfalse` in `main.tex`. That hides the template's instructions and every blue
+The template's general instructions (about the document, submission, grading, writing) are removed to save space.
+For submission, uncomment `\showinstructionsfalse` in `main.tex`. That hides the remaining per-section instructions and every blue
 `[To write -- …]` placeholder.
 
 Limit: 6–8 pages excluding references, with title, abstract, figures and tables counted; no appendix. Team
