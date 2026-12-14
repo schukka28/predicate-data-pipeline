@@ -152,6 +152,62 @@ and Y of 20 train rows". Dev and test come from the same pipeline and similar re
 
 Reproduce: `python make_audit_sheet.py V2/queries.parquet V2/corpus.parquet out.csv` (seconds).
 
+## 4. Error analysis: where TF-IDF wins, where the fine-tuned model wins, where both fail (2026-12-13)
+
+**Question (TA).** On which queries does each method succeed or fail, and why?
+
+**Method.** [`error_analysis.py`](../error_analysis.py), masked dev queries (`queries_masked.parquet`), 2,403 queries with a
+primary. Each query goes into one of four **buckets** for a pair of methods: **both hit** (primary in both top 10s),
+**only A**, **only B**, **both miss**. A = TF-IDF; B = F2LLM-ft (the best single fine-tuned model) or the ensemble.
+Step 1 (`ranks`) encodes the masked queries and saves each query's primary rank per method; step 2 (`buckets`) counts and
+samples examples. Ran on CPU (about 35 min for step 1; Apple MPS crashed). Masked primary Hit@10 from this run: TF-IDF 72.5,
+F2LLM 70.3, SPLADE 70.0, ensemble 77.6 (77.4 in test 2b; the 0.2-point gap is not yet explained, possibly CPU vs. GPU encoding
+as in test 0). Full reports with examples: [`results/errors_dev_masked/`](results/errors_dev_masked/).
+
+**Counts, TF-IDF vs F2LLM-ft.**
+
+| Dev queries | Both hit | Only TF-IDF | Only F2LLM | Both miss |
+|---|---|---|---|---|
+| All with a primary (2,403) | 1,485 (61.8%) | 257 (10.7%) | 205 (8.5%) | 456 (19.0%) |
+| Predicate from another company (1,332) | 670 (50.3%) | 162 (12.2%) | 146 (11.0%) | 354 (26.6%) |
+
+**Counts, TF-IDF vs ensemble.**
+
+| Dev queries | Both hit | Only TF-IDF | Only ensemble | Both miss |
+|---|---|---|---|---|
+| All with a primary (2,403) | 1,700 (70.7%) | 42 (1.7%) | 164 (6.8%) | 497 (20.7%) |
+| Predicate from another company (1,332) | 799 (60.0%) | 33 (2.5%) | 116 (8.7%) | 384 (28.8%) |
+
+**Bucket profile** (TF-IDF vs F2LLM, predicate from another company). *Same-code pool*: earlier devices under the subject's
+product code. *Cites several*: the subject cites more than one predicate.
+
+| Bucket | n | Primary has subject's product code | Median same-code pool | Cites several | Median ensemble rank |
+|---|---|---|---|---|---|
+| Both hit | 670 | 93% | 66 | 29% | 1 |
+| Only TF-IDF | 162 | 88% | 111 | 50% | 5 |
+| Only F2LLM | 146 | 87% | 103 | 40% | 8 |
+| Both miss | 354 | 80% | 141.5 | 54% | 46 |
+
+**Patterns** (from 8 random examples per bucket; a reading, not a count):
+- **Only TF-IDF wins** when the subject copies the predicate's Indications for Use word for word (e.g. Liposaver vs. VASERlipo:
+  "fragmentation and emulsification of subcutaneous fatty tissues for aesthetic body contouring"; TF-IDF rank 1, F2LLM 44).
+  F2LLM ranks other devices of the same type above it.
+- **Only F2LLM wins** when the wording differs (aligner vs. "Tera Harz Clear", TF-IDF rank 35 vs. 2) or the text is noisy:
+  query or primary text that is an FDA form header, a clearance letter or a comparison table (e.g. steam indicators,
+  TF-IDF 56 vs. 4). It also found a primary under another product code (cervical cage → interbody system).
+- **Both miss** in crowded product codes (median 142 earlier same-code devices) where many near-identical devices exist
+  (femur nails, scooters, TENS units, PACS software) and the subject cites several predicates, so another valid device often
+  outranks the one labeled primary. 20% of these primaries are under a different product code. Some are data problems:
+  the primary's text is only a form header or garbled PDF text (MEDO ARIA), or the label looks wrong (a breast pump whose
+  primary is an IPL hair-removal device; an electrode lubricant whose primary is a cochlear implant).
+- The two methods fail on different queries (TF-IDF alone 257, F2LLM alone 205), which is why fusing them helps: against
+  the ensemble, TF-IDF wins alone on only 42 queries.
+
+Reproduce: `python error_analysis.py ranks --data V2 --emb EMB --models MODELS --out OUT --device cpu`, then
+`python error_analysis.py buckets --out OUT --a tfidf --b f2llm` (and `--b ensemble`). To add another model (e.g. a new
+EmbeddingGemma) without re-running step 1: save a CSV with columns `k, rank` for the same masked dev queries and pass
+`--extra gemma=that.csv --b gemma`.
+
 ## Dropped: device-name search
 
 [`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
