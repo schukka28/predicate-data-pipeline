@@ -3,6 +3,27 @@
 Running log of checks run after PR #3. All on the **v2** bundle, **dev** split only; test untouched.
 Primary metrics are over the 2,403 dev queries that have a primary predicate.
 
+## Terms
+
+- **510(k)**: a premarket submission to the FDA. It clears a new medical device by showing it is "substantially
+  equivalent" to a device already on the market.
+- **Subject**: the device whose 510(k) we use as the query.
+- **Predicate**: an earlier, already-cleared device that the subject claims equivalence to. A subject may cite several.
+- **Primary predicate**: in v2, the first predicate K-number cited in the subject's summary (`predicates_all[0]`), counted
+  only if that device is in the corpus and was cleared before the subject. Otherwise the query has no primary.
+- **Any cited predicate**: any predicate the subject cites that is in the corpus and cleared before it (`positives`).
+- **Reference device**: a device cited for support (e.g. a test method), not claimed as equivalent. It is excluded
+  from the labels.
+- **Applicant**: the company that submitted a 510(k), from the FDA 510(k) database (`device-510k.json.zip`).
+- **Predicate from another company**: dev queries whose primary predicate was submitted by a different company than the subject. A new
+  company has no earlier devices, so its predicate is always another company's. Companies are matched on applicant name
+  after lower-casing and removing punctuation and suffixes such as Inc, LLC and GmbH (so subsidiaries or renamed companies
+  count as different).
+- **Hit@k**: the share of queries where the correct device is in the top k results. For primary metrics the correct device is the primary.
+  For any cited, it is any cited predicate.
+- **Predicate name in / not in query** (`leak_name`): whether a predicate's name (12+ characters) appears verbatim in the query.
+- **Masked**: the query with brand words removed (test 2b).
+
 ## Search methods used here
 
 Common rules (all methods, `evallib.evaluate`): candidates = corpus devices cleared strictly before the subject, subject
@@ -44,7 +65,7 @@ clearance date (newest first). Scored with `evallib.evaluate`.
 |---|---|---|---|---|---|
 | Product code + recency | 4.1 | 16.2 | 26.8 | 4.8 | 30.1 |
 | TF-IDF, full text | 43.0 | – | 76.1 | 50.5 | 82.5 |
-| Ensemble (tuned RRF) | 46.0 | – | 82.7 | 54.1 | 88.6 |
+| Ensemble (tuned RRF) | 46.0 | 73.9 | 82.7 | 54.1 | 88.5 |
 
 Primary: n = 2,403 dev queries with a primary. Any cited: n = 2,445; a hit if any predicate the subject cites is ranked there
 (42% of dev subjects cite more than one). Both score only the submitter's own citations: other devices may be equally valid
@@ -56,6 +77,48 @@ way. Reading the description is what closes the gap to 82.7.
 
 Numbers from a run that kept same-code devices only; `pc_recency.py` ranks other codes after them, which can change only
 queries with fewer than 10 same-code candidates. Reproduce: `python pc_recency.py V2_DIR OUT_DIR` (seconds).
+
+## 2. Masking: does the score survive without names in the query? (2026-12-13)
+
+**In short.** Each dev query is a real 510(k)'s own description, and the correct answer is the predicate that submission
+actually cited. Some queries contain brand names that give the answer away, so we mask those words and score the search
+again. We look most closely at queries where the predicate belongs to a different company, because that is where
+someone genuinely needs search. There, after masking, the ensemble finds the predicate in its top 10 for 68.5% of
+queries (73.9% before masking); browsing by product code finds it for 21.8%.
+
+**Question (TA).** v2 queries contain the device name, and 23% name the primary predicate verbatim (`leak_name`).
+How much of the score is name matching?
+
+**2a. Split by `leak_name`** (no re-encoding). Dev primary Hit@10:
+
+| | Primary, predicate name not in query (1,849) | Primary, predicate name in query (554) | Any cited predicate, predicate name not in query (1,881) |
+|---|---|---|---|
+| Product code + recency | 25.6 | 30.7 | 28.3 |
+| Ensemble | 80.2 | 91.3 | 85.5 |
+
+**2b. Brand-masked queries** ([`masked_eval.py`](../masked_eval.py)): drop the device-name prefix, mask the subject's
+brand words and the cited predicates' brand words, re-encode, re-score all methods. Words common in device names
+(dental, x-ray, laser) are kept so the query still says what the device is (a first version over-masked them).
+Short "heart monitor" queries: not run (cannot beat product-code browsing). Run: Colab T4, about 5 min.
+
+Dev Hit@10, original → masked. Columns are subsets of dev queries; each cell is Hit@10 for that subset.
+
+| | Primary, all queries | Any cited predicate, all queries | Primary, predicate name not in query | Primary, predicate name in query | Primary, predicate from another company |
+|---|---|---|---|---|---|
+| Product code + recency | 26.8 → 26.8 | 30.1 → 30.1 | 25.6 | 30.7 | 21.8 |
+| TF-IDF | 76.1 → 72.5 | 82.5 → 78.9 | 73.3 → 69.5 | 85.4 → 82.5 | 65.6 → 62.5 |
+| F2LLM | 77.2 → 70.3 | 84.1 → 77.4 | 73.7 → 67.8 | 89.0 → 78.5 | 65.5 → 61.2 |
+| SPLADE | 76.8 → 70.0 | 83.1 → 76.7 | 73.4 → 67.2 | 88.1 → 79.4 | 64.0 → 59.7 |
+| **Ensemble** | **82.7 → 77.4** | 88.5 → 83.4 | 80.2 → 74.6 | 91.3 → 86.6 | **73.9 → 68.5** |
+
+- Masking costs the ensemble about 5 points. It is still about 3x product-code browsing.
+- The fine-tuned embedders lose more (about 7) than TF-IDF (about 4), so they leaned on names more.
+- **Headline = predicate from another company, masked**: ensemble 68.5 vs. 21.8 for product-code browsing. Queries where the
+  company reuses its own device are not reported: that company does not need search.
+- Masking check: median 3% of query words masked (max 32%). On 10 random queries it is imperfect both ways.
+  Over-masked: some generic words that appear in a predicate's name (e.g. "thyroglobulin", "voice", "puncture").
+  Missed: manufacturer names ("Southern Implants", "iCardio.ai") and short codes ("FLASH EVD").
+  So the masked number is a rough estimate, not exact.
 
 ## Dropped: device-name search
 
