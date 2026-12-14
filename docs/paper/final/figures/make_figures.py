@@ -33,7 +33,7 @@ BLUE, ORANGE, GRAY = "#257de0", "#f47230", "#a9a9a9"
 RAMP = ["#cce3fd", "#9dc8f7", "#6aabf1", "#338ced", "#2370cd", "#1757ac", "#0e3d7e"]   # sequential blue 100..700
 
 plt.rcParams.update({"font.family": "sans-serif", "font.sans-serif": ["Liberation Sans", "Nimbus Sans", "Helvetica", "Arial", "DejaVu Sans"],
-                     "font.size": 6.5, "axes.edgecolor": AXIS, "axes.linewidth": 0.6, "xtick.color": INK2,
+                     "font.size": 7, "axes.edgecolor": AXIS, "axes.linewidth": 0.6, "xtick.color": INK2,
                      "ytick.color": INK, "xtick.major.width": 0.6, "ytick.major.width": 0, "pdf.fonttype": 42})
 
 
@@ -91,25 +91,25 @@ def models_bar():
             if r[0] == g:
                 pos.append((y, r)); y += 1.0
         y += 0.35
-    fig, ax = plt.subplots(figsize=(3.05, 3.55))
+    fig, ax = plt.subplots(figsize=(5.4, 2.85))   # NeurIPS text width 5.5 in
     for yy, (g, lab, (v, lo, hi), col, ours) in pos:
         ax.barh(yy, v, height=0.72, color=col, linewidth=0)
         ax.plot([lo, hi], [yy, yy], color=INK, lw=0.6, solid_capstyle="butt")
-        ax.text(hi + 0.8, yy, f"{v:.1f}", va="center", ha="left", fontsize=5.8, color=INK,
+        ax.text(hi + 0.6, yy, f"{v:.1f}", va="center", ha="left", fontsize=6.4, color=INK,
                 fontweight="bold" if ours and g == "Fusion" and "Gemma" in lab else "normal")
-        ax.text(-1.2, yy, lab, va="center", ha="right", fontsize=5.7, color=INK, fontweight="bold" if ours else "normal")
+        ax.text(-1.2, yy, lab, va="center", ha="right", fontsize=6.6, color=INK, fontweight="bold" if ours else "normal")
     for g, yy in gy.items():
-        ax.text(-1.2, yy + 0.05, g, va="center", ha="right", fontsize=6, color=INK2, style="italic")
+        ax.text(-1.2, yy + 0.05, g, va="center", ha="right", fontsize=6.6, color=INK2, style="italic")
     tf = [r for _, r in pos if r[1] == "TF-IDF"][0][2][0]
     ax.axvline(tf, color=INK2, lw=0.5, ls=(0, (2, 2)), zorder=0)
     ax.text(tf, -0.9, f"TF-IDF {tf:.1f}", ha="center", va="bottom", fontsize=5.6, color=INK2)
-    ax.set_xlim(0, 97); ax.set_ylim(y - 0.2, -1.0)
+    ax.set_xlim(0, 92); ax.set_ylim(y - 0.2, -1.0)
     ax.set_xticks([0, 20, 40, 60, 80]); ax.set_yticks([])
     ax.xaxis.grid(True, color=GRID, lw=0.5); ax.set_axisbelow(True)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
-    ax.set_xlabel("Test primary Hit@10 (%); whiskers: 95% CI", fontsize=6.0, color=INK2, labelpad=2)
-    fig.subplots_adjust(left=0.445, right=0.975, top=0.975, bottom=0.075)
+    ax.set_xlabel("Test primary Hit@10 (%); whiskers: 95% bootstrap CI", fontsize=6.6, color=INK2, labelpad=2)
+    fig.subplots_adjust(left=0.335, right=0.985, top=0.975, bottom=0.12)
     fig.savefig(os.path.join(HERE, "models_bar.pdf")); fig.savefig(os.path.join(HERE, "models_bar.png"), dpi=200)
     plt.close(fig)
 
@@ -128,7 +128,7 @@ def by_panel():
     nr, nc = vals.shape
     cmap = LinearSegmentedColormap.from_list("seqblue", RAMP)
     lo, hi = 55.0, 92.0
-    fig, ax = plt.subplots(figsize=(6.3, 3.05))
+    fig, ax = plt.subplots(figsize=(5.5, 2.95))
     for i in range(nr):
         yy = i + (0.35 if i == nr - 1 else 0)
         best = max(singles, key=lambda c: table.iloc[i][c])

@@ -1,13 +1,12 @@
 % =====================================================================================================
-% Introduction -- owner: Julianna Lamm (text transferred from the shared outline, unedited apart from LaTeX markup)
-% Outline guidance: explain the problem, why it is difficult, interesting or important, how and why current methods
-% succeed or fail, and the key ideas of the approach and results. Near the end, state the contributions or main
-% findings succinctly.
-% Numbers for the contributions paragraph (test): final system 81.9 pH@10 vs. TF-IDF 76.2 and product-code browsing
-% 25.9; best single fine-tuned model EmbeddingGemma 77.7; masked-query and other-company results from Exp. 4.
+% Introduction -- owner: Julianna Lamm. Her draft from the shared outline is kept below as written (LaTeX markup only).
 % =====================================================================================================
 \section{Introduction}
 \label{sec:intro}
+
+\note{The introduction section explains the problem, why it's difficult, interesting, or important, how and why current methods succeed/fail at the problem, and explains the key ideas of your approach and results. Though an introduction covers similar material as an abstract, the introduction gives more space for motivation, detail, references to existing work, and to capture the reader's interest. Near the end of the introduction, you should also succinctly state your contributions or main findings. This guide from Jennifer Widom provides useful tips on how to structure an introduction: \url{https://cs.stanford.edu/people/widom/paper-writing.html\#intro}.}
+
+\towrite{Julianna}{introduction. Her outline draft follows; the contributions paragraph at the end is still open.}
 
 The FDA classifies medical devices into several regulatory categories each with their own pathway required for
 clearance and commercial sale. Most Class I (lowest risk) and some Class II Devices (moderate risk) need no premarket
@@ -29,4 +28,4 @@ of thousands of devices previously cleared through the 510(k) pathway. We fine-t
 techniques such as contrastive learning on (device, predicate) pairs extracted from public 510(k) summaries, and
 compare it against BM25 keyword search and off-the-shelf embedding models.
 
-\todo{Contributions / main findings paragraph (Julianna).}
+\towrite{Julianna}{contributions / main findings paragraph.}

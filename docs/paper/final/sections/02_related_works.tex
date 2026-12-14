@@ -1,9 +1,10 @@
 % =====================================================================================================
-% Related Work -- owner: Saumil Harsha Chukka (written)
-% Every citation was checked against its publisher or arXiv page (December 2026).
+% Related Works -- owner: Saumil Harsha Chukka (written). Every citation checked against its publisher or arXiv page.
 % =====================================================================================================
-\section{Related Work}
+\section{Related Works}
 \label{sec:related}
+
+\note{This section helps the reader understand the research context of your work, by providing an overview of existing work in the area. (Template instructions hidden here; this section is written.)}
 
 \paragraph{The 510(k) predicate record.}
 Work on predicates has so far been descriptive. \citet{pai2021genealogy} mined about 78,000 510(k) summaries to map
@@ -39,4 +40,4 @@ such as ColBERT keep one vector per token and score with MaxSim~\citep{khattab20
 Lexical and dense retrievers fail on different queries, so combining them helps~\citep{luan2021sparse}. Reciprocal
 rank fusion (RRF) needs no score calibration and has one constant, usually $k{=}60$~\citep{cormack2009rrf}.
 \citet{bruch2023fusion} showed that RRF is sensitive to $k$. We observe the same: tuning $k$ and per-model weights
-on dev adds 0.7--0.8 test points over $k{=}60$ with the same models (\cref{sec:exp-ensemble}).
+on dev adds 0.7--0.8 test points over $k{=}60$ with the same models (\cref{sec:res-fusion}).
