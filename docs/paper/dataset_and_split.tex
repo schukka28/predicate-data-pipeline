@@ -1,0 +1,390 @@
+% =====================================================================================
+% Dataset pipeline and chronological split: Figure 1, Figure 2 and the text that refers to them.
+% COMS 4705 project: Retrieving 510(k) Predicate Devices with Fine-Tuned Text Embeddings.
+%
+% Self-contained: compile with  pdflatex  (run twice for cross-references).
+% The bibliography is embedded below; refs.bib in this folder is the BibTeX source of the same entries.
+% Counts are for the fdasearch v2 build (openFDA export of 2026-11-18, built 2026-11-20).
+% =====================================================================================
+\documentclass[11pt]{article}
+
+% ---- page, fonts, text
+\usepackage[letterpaper, margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{times}                 % body text (Times)
+\usepackage[scaled=0.92]{helvet}   % figure text (Helvetica); optional, the figures also work without it
+\usepackage{placeins}              % \FloatBarrier: both figures are placed before the references
+\usepackage{graphicx}              % \resizebox around the TikZ figures
+\usepackage{xcolor}                % colours used by both figures
+
+% ---- figures (TikZ)
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,patterns}
+
+% ---- colours shared by both figures (validated categorical palette: train / dev / test = blue / orange / teal)
+\definecolor{pInk}{HTML}{191919}   \definecolor{pInk2}{HTML}{666666}
+\definecolor{pGrid}{HTML}{E7E7E7}  \definecolor{pGone}{HTML}{D9D9D9}
+\definecolor{pKept}{HTML}{0E3D7E}  \definecolor{pCand}{HTML}{9DC8F7}
+\definecolor{pFlow}{HTML}{E4EEFB}  \definecolor{pTile}{HTML}{E9F0FA}
+\definecolor{pTrain}{HTML}{257DE0} \definecolor{pDev}{HTML}{F47230} \definecolor{pTest}{HTML}{00B894}
+\definecolor{pOK}{HTML}{006C10}    \definecolor{pOKbg}{HTML}{EEF6EF}
+
+\usepackage[hidelinks]{hyperref}   % load last
+
+\title{Retrieving 510(k) Predicate Devices with Fine-Tuned Text Embeddings\\[2pt]
+       \large Dataset pipeline and chronological split}
+\author{Julianna Lamm \and Saumil Chukka \and Keyvan Azami Gharehtapeh}
+\date{}
+\setlength{\intextsep}{4pt}\setlength{\textfloatsep}{8pt}
+
+\begin{document}
+\maketitle
+\vspace{-1.2em}
+
+\section{Experiments}
+
+\paragraph{Dataset.} Figure~\ref{fig:pipeline} follows the build from the openFDA export to the final splits,
+in the manner of a PRISMA flow diagram~\cite{page2021prisma} and the per-stage accounting of web-scale corpora~\cite{penedo2023refinedweb,soldaini2024dolma}: bar width is the number of devices, and gray is what a stage removed. Of 176,683 clearances, 48,951 are K-number decisions from 2010 on with a
+510(k) Summary; we retrieved 48,521 of the PDFs. Text comes from the PDF text layer, with OCR for image-only
+files, and a closure fetch adds the 1,021 cited predicates that were not yet in the corpus, mostly cleared
+before 2010. After removing duplicates and 220 files with too little text or no metadata, the corpus has 49,238
+devices (1985--2026). Of the 48,408 subjects cleared from 2010, 4,128 cite no predicate and 11,076 cite only
+devices outside the corpus; the other 33,204 are our queries.
+
+\begin{figure}[!htbp]
+\centering
+{\hyphenpenalty=10000 \exhyphenpenalty=10000
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm,
+  font=\fontsize{6.4}{7.5}\selectfont\sffamily, text=pInk,
+  every node/.style={inner sep=0pt, outer sep=0pt},
+  ttl/.style={anchor=west, font=\fontsize{7.6}{8.5}\selectfont\sffamily\bfseries},
+  dsc/.style={anchor=north west, text width=3.15cm, text=pInk2},
+  note/.style={anchor=north west, text width=5.6cm, text=pInk2},
+  cnt/.style={font=\fontsize{7.4}{8}\selectfont\sffamily\bfseries},
+  chk/.style={anchor=west, text width=5.5cm},
+  ik/.style={line width=0.7pt, line cap=round, line join=round, draw=pKept}
+]
+\newcommand{\sw}[1]{\textcolor{#1}{\rule{0.15cm}{0.15cm}}}
+% ---------- geometry ----------
+\pgfmathsetmacro{\xo}{4.35}   % bar origin
+\pgfmathsetmacro{\bw}{5.6}    % bar width (full scale)
+\pgfmathsetmacro{\pitch}{1.42}
+\def\SC{49972}                 % common scale for stages 2--6 (48,521 + 430 + 1,021)
+% a segment of row #1 (1..7) from count #2 to #3 at scale #4, with fill #5
+\newcommand{\seg}[5]{\pgfmathsetmacro{\yt}{-(#1-1)*\pitch}%
+  \pgfmathsetmacro{\sa}{\xo+\bw*(\the\numexpr(10000*#2/#4)\relax/10000)}\pgfmathsetmacro{\sb}{\xo+\bw*(\the\numexpr(10000*#3/#4)\relax/10000)}%
+  \path[#5, draw=white, line width=0.5pt] (\sa,\yt-0.10) rectangle (\sb,\yt-0.50);}
+% a flow ribbon from row #1 (width #2 at scale #3) to row #1+1 (width #4 at scale #5)
+\newcommand{\rib}[5]{\pgfmathsetmacro{\yt}{-(#1-1)*\pitch}\pgfmathsetmacro{\yn}{-#1*\pitch}%
+  \pgfmathsetmacro{\wa}{\xo+\bw*(\the\numexpr(10000*#2/#3)\relax/10000)}\pgfmathsetmacro{\wb}{\xo+\bw*(\the\numexpr(10000*#4/#5)\relax/10000)}%
+  \path[fill=pFlow] (\xo,\yt-0.50) -- (\wa,\yt-0.50) -- (\wb,\yn-0.10) -- (\xo,\yn-0.10) -- cycle;}
+
+% ---------- phase bands (collect / extract / build), as in PRISMA and CONSORT ----------
+\newcommand{\phase}[3]{% first row, last row, label
+  \pgfmathsetmacro{\ya}{-(#1-1)*\pitch+0.04}\pgfmathsetmacro{\yb}{-(#2-1)*\pitch-1.18}%
+  \path[fill=pKept!14, rounded corners=2pt] (-0.62,\ya) rectangle (-0.34,\yb);
+  \node[rotate=90, text=pKept, font=\fontsize{5.8}{6}\selectfont\sffamily\bfseries] at (-0.48,{(\ya+\yb)/2}) {#3};}
+\phase{1}{2}{COLLECT}\phase{3}{5}{EXTRACT TEXT AND LABELS}\phase{6}{7}{BUILD SPLITS}
+
+% ---------- header ----------
+\node[anchor=west, text=pInk2, font=\fontsize{6.4}{7}\selectfont\sffamily\bfseries] at (0,0.46) {STAGE};
+\node[anchor=west, text=pInk2, font=\fontsize{6.4}{7}\selectfont\sffamily\bfseries] at (\xo,0.46)
+  {DEVICES \ \ {\fontseries{m}\selectfont (bar width $\propto$ count)}};
+\node[anchor=west, text=pOK, font=\fontsize{6.4}{7}\selectfont\sffamily\bfseries] at (10.25,0.46) {CHECKS WE RAN};
+\draw[pGrid, line width=0.5pt] (-0.62,0.27) -- (16.4,0.27);
+
+% ---------- flow ribbons (behind everything) ----------
+\rib{1}{48951}{176683}{48951}{\SC}
+\rib{2}{49542}{\SC}{49238}{\SC}
+\rib{3}{49238}{\SC}{49238}{\SC}
+\rib{4}{49238}{\SC}{49238}{\SC}
+\rib{5}{33204}{\SC}{33204}{\SC}
+\rib{6}{33204}{\SC}{33204}{33204}
+% rescale tags
+\node[font=\fontsize{5.4}{6}\selectfont\sffamily\itshape, text=pInk2, anchor=west] at (\xo+0.06,-1.08) {rescaled $\times$3.5};
+\node[font=\fontsize{5.4}{6}\selectfont\sffamily\itshape, text=pInk2, anchor=west] at (\xo+0.06,-8.40) {rescaled $\times$1.5};
+
+% ---------- bars ----------
+% 1 metadata (scale 176,683)
+\seg{1}{0}{48951}{176683}{fill=pKept}\seg{1}{48951}{176683}{176683}{fill=pGone}
+% 2 fetch
+\seg{2}{0}{48521}{\SC}{fill=pKept}\seg{2}{48521}{48951}{\SC}{fill=pGone}
+\seg{2}{48951}{49972}{\SC}{pattern=north east lines, pattern color=pKept}
+% 3 text
+\seg{3}{0}{49238}{\SC}{fill=pKept}\seg{3}{49238}{49542}{\SC}{fill=pGone}
+% 4 sections
+\seg{4}{0}{38816}{\SC}{fill=pKept}\seg{4}{38816}{47965}{\SC}{fill=pKept!58!white}\seg{4}{47965}{49238}{\SC}{fill=pKept!28!white}
+% 5 labels
+\seg{5}{0}{33204}{\SC}{fill=pKept}\seg{5}{33204}{44280}{\SC}{fill=pCand}\seg{5}{44280}{48408}{\SC}{fill=pCand}\seg{5}{48408}{49238}{\SC}{fill=pCand}
+% 6 mask
+\seg{6}{0}{33204}{\SC}{fill=pKept}
+% 7 split (scale 33,204)
+\seg{7}{0}{25847}{33204}{fill=pTrain}\seg{7}{25847}{28292}{33204}{fill=pDev}\seg{7}{28292}{33204}{33204}{fill=pTest}
+
+% ---------- row labels, icons, notes, checks ----------
+\newcommand{\rowhead}[4]{% row, icon-macro, title, description
+  \pgfmathsetmacro{\yc}{-(#1-1)*\pitch-0.57}%
+  \path[fill=pTile] (0.04,\yc-0.34) rectangle ++(0.68,0.68);
+  \begin{scope}[shift={(0.38,\yc)}] #2 \end{scope}
+  \node[circle, fill=pKept, text=white, minimum size=0.27cm, font=\fontsize{5.6}{6}\selectfont\sffamily\bfseries] at (0.04,\yc+0.34) {#1};
+  \node[ttl] at (0.92,\yc+0.27) {#3};
+  \node[dsc] at (0.92,\yc+0.12) {#4};}
+\newcommand{\chkrow}[2]{% row, text
+  \pgfmathsetmacro{\yt}{-(#1-1)*\pitch}%
+  \path[fill=pOKbg, rounded corners=2pt] (10.25,\yt+0.04) rectangle (16.4,\yt-1.18);
+  \draw[pOK, line width=0.9pt, line cap=round, line join=round] (10.37,\yt-0.58)--(10.45,\yt-0.67)--(10.60,\yt-0.47);
+  \node[chk] at (10.75,\yt-0.57) {#2};}
+\newcommand{\rownote}[2]{\pgfmathsetmacro{\yt}{-(#1-1)*\pitch}\node[note] at (\xo,\yt-0.57) {#2};}
+
+% icons
+\def\icoDB{\draw[ik] (0,0.16) ellipse (0.19 and 0.07); \draw[ik] (-0.19,0.16)--(-0.19,-0.16) arc (180:360:0.19 and 0.07)--(0.19,0.16); \draw[ik] (-0.19,0) arc (180:360:0.19 and 0.07);}
+\def\icoPDF{\draw[ik] (-0.15,-0.21)--(-0.15,0.21)--(0.05,0.21)--(0.15,0.11)--(0.15,-0.21)--cycle; \draw[ik] (0.05,0.21)--(0.05,0.11)--(0.15,0.11); \node[font=\fontsize{3.6}{4}\selectfont\sffamily\bfseries, text=pKept] at (0,-0.07) {PDF}; \draw[ik, line width=0.6pt] (-0.07,-0.15)--(0.07,-0.15);}
+\def\icoText{\node[font=\fontsize{10}{10}\selectfont\sffamily\bfseries, text=pKept] at (0,0.01) {Aa};}
+\def\icoSec{\node[font=\fontsize{12}{12}\selectfont\bfseries, text=pKept] at (0,0) {\textsection};}
+\def\icoLink{\draw[ik] (-0.17,0)--(0.15,0.13); \draw[ik] (-0.17,0)--(0.15,-0.13); \fill[pKept] (-0.17,0) circle (0.065); \draw[ik, fill=white] (0.15,0.13) circle (0.055); \draw[ik, fill=white] (0.15,-0.13) circle (0.055);}
+\def\icoMask{\draw[ik, line width=0.6pt] (-0.2,0.15)--(0.2,0.15); \draw[pInk, line width=3.2pt, line cap=butt] (-0.2,0)--(0.1,0); \draw[ik, line width=0.6pt] (0.14,0)--(0.2,0); \draw[ik, line width=0.6pt] (-0.2,-0.15)--(0.12,-0.15);}
+\def\icoSplit{\draw[pTrain, line width=3pt, line cap=butt] (-0.22,0)--(0.05,0); \draw[pDev, line width=3pt, line cap=butt] (0.05,0)--(0.12,0); \draw[pTest, line width=3pt, line cap=butt] (0.12,0)--(0.22,0); \draw[ik, line width=0.6pt] (0.05,-0.12)--(0.05,0.12); \draw[ik, line width=0.6pt] (0.12,-0.12)--(0.12,0.12);}
+
+\rowhead{1}{\icoDB}{Metadata}{openFDA export (2026-11-18); keep K-number decisions from 2010 with a Summary}
+\rowhead{2}{\icoPDF}{Fetch}{Download summary PDFs; closure fetch of cited predicates}
+\rowhead{3}{\icoText}{Text}{PDF text; OCR for scans (934 files); drop duplicates and near-empty files}
+\rowhead{4}{\icoSec}{Sections}{Regex for \emph{Indications for Use} and \emph{Device Description}}
+\rowhead{5}{\icoLink}{Labels}{Cited K-numbers become predicates; a query has $\ge$1 usable predicate}
+\rowhead{6}{\icoMask}{Mask}{Mask K-numbers; drop predicate and substantial-equivalence sentences}
+\rowhead{7}{\icoSplit}{Split}{By the subject's decision date}
+
+% bar labels
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-0.30) {48,951};
+\node[anchor=west] at (\xo+0.277*\bw+0.1,-0.30) {\textbf{$-$127,732} \ of 176,683 records};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-1.72) {48,521};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-3.14) {49,238};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-4.56) {38,816};
+\node[cnt, anchor=west] at (\xo+0.78*\bw+0.07,-4.56) {9,149};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-5.98) {33,204 queries};
+\node[cnt, anchor=west] at (\xo+0.664*\bw+0.07,-5.98) {11,076};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-7.40) {33,204 queries};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-8.82) {25,847};
+\node[cnt, anchor=south, font=\fontsize{6.6}{7}\selectfont\sffamily\bfseries] at (\xo+0.815*\bw,-8.575) {2,445};
+\node[cnt, anchor=west] at (\xo+0.865*\bw,-8.82) {4,912};
+
+% notes under bars
+\node[note, text width=4.0cm] at (\xo+0.277*\bw+0.1,-0.57) {no summary on record: 82,392\\ cleared before 2010: 45,340};
+\rownote{2}{$-$430 no PDF retrieved \ \textperiodcentered\ \ $+$1,021 closure fetch (hatched)}
+\rownote{3}{48,521 $+$ 1,021 $-$ 84 duplicates $-$ 217 under 200 characters $-$ 3 not in the metadata}
+\rownote{4}{Found: Indications for Use 96.8\%, Description 79.5\%. \sw{pKept!58!white} one of the two (18.6\%); \sw{pKept!28!white} neither (1,273): the summary body is used}
+\rownote{5}{\sw{pCand} candidates only: 11,076 cite no usable predicate, 4,128 cite nothing, 830 predate 2010. Queries hold 62,795 predicate pairs}
+\rownote{6}{47\% of test queries lose a sentence; the gold device name still appears in 24\%}
+\rownote{7}{\textcolor{pTrain}{\rule{0.16cm}{0.16cm}} train 2010--23 \ \textcolor{pDev}{\rule{0.16cm}{0.16cm}} dev 2024 \ \textcolor{pTest}{\rule{0.16cm}{0.16cm}} test 2025--Oct 2026. With a primary predicate: 22,633 / 2,403 / 4,843}
+
+% checks
+\chkrow{1}{Total equals the export's own record count; export date pinned.}
+\chkrow{2}{Every queued K-number accounted for: 48,521 $+$ 430 $=$ 48,951.}
+\chkrow{3}{7 hand-verified PDFs (3 digital, 4 scanned 1990s): primary predicate right on 7/7. OCR share by era: 18.9\% before 2010, 2.0\% for 2010--23, 0\% since.}
+\chkrow{4}{Second parser (\texttt{predx}) picks the same primary predicate on 95.9\% of 2,822 sampled documents.}
+\chkrow{5}{Hand check of 20 dev summaries: primary 11/12, precision 0.37, recall 0.94 (12 random). LLM re-read of 100 summaries: precision 0.70, recall 0.93.}
+\chkrow{6}{Re-scan of the final text: a K-number left in 2 of 33,204 queries; predicate wording in 0.6\%.}
+\chkrow{7}{Windows disjoint; all 62,795 predicates precede their subject; no query cites itself.}
+
+% legend
+\begin{scope}[shift={(0,-9.95)}, font=\fontsize{6}{7}\selectfont\sffamily]
+\path[fill=pKept] (0,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (0.38,0.08) {kept};
+\path[fill=pGone] (1.35,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (1.73,0.08) {removed};
+\path[fill=pCand] (3.2,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (3.58,0.08) {candidate only, not a query};
+\path[pattern=north east lines, pattern color=pKept] (6.65,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (7.03,0.08) {added by closure fetch};
+\path[fill=pTrain] (9.55,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (9.93,0.08) {train};
+\path[fill=pDev] (10.8,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (11.18,0.08) {dev};
+\path[fill=pTest] (12.1,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (12.48,0.08) {test};
+\end{scope}
+\end{tikzpicture}}}
+\caption{From 176,683 clearances to 33,204 queries in three date-based splits. Bar width is the number of devices (stages 2--6 share one scale; stages 1 and 7 are rescaled, as the ribbons show), gray is what a stage removed, and the parts of each bar sum to the stage total. Green boxes list the checks we ran at each stage.}
+\label{fig:pipeline}
+\end{figure}
+
+\paragraph{Checks.}The green boxes in Figure~\ref{fig:pipeline} list what we verified at each stage, and the counts
+reconcile at every step. We checked extraction against PDFs read by hand (the primary predicate is right on seven
+of seven) and against a second implementation, \texttt{predx}, which picks the same primary predicate on 95.9\% of
+2,822 sampled digital documents from 2010 on. OCR noise hurts downstream NLP~\cite{vanstrien2020ocr}, so we track its share by era
+(18.9\% of devices before 2010, 2.0\% for 2010--2023, none since). Our labels are citations, as in
+PatentMatch~\cite{risch2021patentmatch}: they record what a summary cites, not every valid predicate. Label
+errors can change benchmark conclusions~\cite{northcutt2021labelerrors}, so we hand-labelled 20 dev summaries (12
+random; 8 chosen for reference devices or 3+ citations) and re-read 100 summaries from 2024--2026 with an LLM
+(Gemma~4~31B). Primary predicates are reliable (11 of 12), full predicate lists are not (precision 0.37 on the
+random 12, 0.70 against the LLM), so our main metric uses the primary predicate only. Train--test overlap
+inflates scores in open-domain QA~\cite{lewis2021overlap}, so we also measure leakage on the final text: K-numbers are masked and
+sentences mentioning predicates or substantial equivalence are dropped (47\% of test queries lose one), yet the
+gold predicate's name still appears verbatim in 24\% of test queries, which favours lexical methods.
+
+\paragraph{Data split.}We split by the subject's decision date because the task looks forward: a new device is
+matched to devices already cleared, so training on earlier clearances and testing on later ones is the setting we
+want to measure. A random split is not. It puts later devices in training, and a later device often cites the same
+predicate: in a random 85/15 split of the 29,879 queries with a primary predicate, 33\% of held-out subjects would
+have their primary predicate cited by a training subject cleared after them (52\% would have it in the training
+pairs at all, against 31\% for our test split); in ours none can. Random splits give overly optimistic
+estimates~\cite{sogaard2021random}, language models degrade on text from beyond their training
+period~\cite{lazaridou2021mind}, and time-consistent evaluation has been argued for in malware
+detection~\cite{pendlebury2019tesseract} and recommendation~\cite{ji2020leakage}. Patent models also decay over
+time~\cite{suzgun2023hupd}, as does retrieval quality over evolving collections~\cite{alkhalifa2023longeval}.
+Our data shift in the same way (Figure~\ref{fig:split}): the candidate pool
+grows (median 25,198 earlier devices for a training query, 46,331 for a test query), so the test split measures
+retrieval of recent predicates, not recall of old pairs. Training starts in 2010 because earlier clearances enter
+only as candidates: the corpus holds 830 devices from before 2010 against 2,470 cleared in 2010 alone, and they
+are harder to read (19\% need OCR against 2.0\%; a Description is found for 58\% against 79\%). Dev is a full
+year (2024) that precedes test, so model choices never see the test period.
+
+\begin{figure}[!htbp]
+\centering
+{\hyphenpenalty=10000 \exhyphenpenalty=10000
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm,
+  font=\fontsize{6.4}{7.5}\selectfont\sffamily, text=pInk,
+  every node/.style={inner sep=0pt, outer sep=0pt},
+  vl/.style={font=\fontsize{6.2}{7}\selectfont\sffamily\bfseries}]
+\pgfmathsetmacro{\xl}{1.05}   % left edge of the first year slot
+\pgfmathsetmacro{\sl}{0.88}   % slot width
+\pgfmathsetmacro{\bwd}{0.62}  % bar width
+\pgfmathsetmacro{\ky}{0.00098}% cm per query
+% split bands
+\path[fill=pTrain!8]  (\xl,-0.12) rectangle (\xl+14*\sl,3.6);
+\path[fill=pDev!14]   (\xl+14*\sl,-0.12) rectangle (\xl+15*\sl,3.6);
+\path[fill=pTest!14]  (\xl+15*\sl,-0.12) rectangle (\xl+17*\sl,3.6);
+% gridlines and y labels
+\foreach \v/\vl in {1000/1{,}000,2000/2{,}000}{%
+  \pgfmathsetmacro{\yv}{\v*\ky}
+  \draw[pGrid, line width=0.5pt] (\xl,\yv) -- (\xl+17*\sl,\yv);
+  \node[anchor=east, text=pInk2] at (\xl-0.08,\yv) {\vl};}
+\node[anchor=east, text=pInk2] at (\xl-0.08,0) {0};
+\node[anchor=north west, text=pInk2] at (\xl+0.1,3.52) {queries per decision year};
+% bars
+\foreach \yr/\n/\col [count=\i from 0] in {2010/312/pTrain,2011/773/pTrain,2012/1072/pTrain,2013/1337/pTrain,2014/1753/pTrain,2015/1994/pTrain,2016/1996/pTrain,2017/2207/pTrain,2018/2256/pTrain,2019/2079/pTrain,2020/2321/pTrain,2021/2434/pTrain,2022/2579/pTrain,2023/2734/pTrain,2024/2445/pDev,2025/2614/pTest,2026/2298/pTest}{%
+  \pgfmathsetmacro{\xc}{\xl+\sl*(\i+0.5)}
+  \pgfmathsetmacro{\hh}{\n*\ky}
+  \path[fill=\col] (\xc-\bwd/2,0) rectangle (\xc+\bwd/2,\hh);
+  \ifnum\i<16 \node[text=pInk2, anchor=north] at (\xc,-0.14) {\yr};\fi}
+% value labels (selective)
+\node[vl, anchor=south] at (\xl+0.5*\sl,0.36) {312};
+\node[vl, text=white, anchor=north] at (\xl+13.5*\sl,2.64) {2,734};
+\node[vl, anchor=north] at (\xl+14.5*\sl,2.36) {2,445};
+\node[vl, anchor=north] at (\xl+15.5*\sl,2.52) {2,614};
+\node[vl, anchor=north] at (\xl+16.5*\sl,2.21) {2,298};
+\node[anchor=north, text=pInk2] at (\xl+16.5*\sl,-0.14) {2026$^*$};
+% citation arc
+\draw[-{Stealth[length=3.2pt]}, pInk2, line width=0.7pt] (\xl+15.5*\sl,2.82) .. controls (\xl+15.1*\sl,3.4) and (\xl+13.1*\sl,3.4) .. (\xl+12.55*\sl,2.75);
+\node[anchor=east, text=pInk2, align=right] at (\xl+12.3*\sl,3.2) {primary predicate cleared a median\\ 2.7 years earlier (IQR 1.3--5.1)};
+% window summaries
+\foreach \x/\col/\h/\t in {1.05/pTrain/{Train, 2010--2023}/{25,847 queries; median pool 25,198},
+                           6.45/pDev/{Dev, 2024}/{2,445 queries; median pool 41,998},
+                           11.2/pTest/{Test, 2025--Oct 2026}/{4,912 queries; median pool 46,331}}{%
+  \path[fill=\col] (\x,4.10) rectangle ++(0.16,0.16);
+  \node[anchor=west, font=\fontsize{7.2}{8}\selectfont\sffamily\bfseries] at (\x+0.26,4.18) {\h};
+  \node[anchor=west, text=pInk2] at (\x+0.26,3.83) {\t};}
+% candidate pool wedge
+\path[fill=pGone] (\xl,-0.58) -- (\xl+17*\sl,-0.58) -- (\xl+17*\sl,-1.05) -- cycle;
+\node[anchor=east, text=pInk2] at (\xl+17*\sl-0.1,-0.87) {candidate pool grows};
+% random-split contrast strip
+\foreach \i in {0,...,16}{%
+  \pgfmathsetmacro{\xc}{\xl+\sl*(\i+0.5)}
+  \path[fill=pTrain] (\xc-\bwd/2,-1.55) rectangle (\xc+\bwd/2,-1.55+0.52);
+  \path[fill=pTest]  (\xc-\bwd/2,-1.55+0.52) rectangle (\xc+\bwd/2,-1.55+0.62);}
+\node[anchor=east, text=pInk2, align=right] at (\xl-0.08,-1.24) {random\\ 85/15};
+\node[anchor=north west, text=pInk2] at (\xl,-1.68) {for contrast: a random split holds out $\approx$15\% of every year (teal), so later queries train the model on the same predicates};
+\end{tikzpicture}}}
+\caption{Chronological split. Bars count queries per decision year; bands mark the train, dev and test windows, and the pool is the set of earlier devices a query can retrieve from. A date split keeps every positive earlier than its query; the bottom strip shows a random split instead. $^*$2026 runs to 30 October.}
+\label{fig:split}
+\end{figure}
+
+\FloatBarrier
+% ---- bibliography (generated from refs.bib with BibTeX, style unsrt; embedded so one pdflatex run suffices)
+\begin{thebibliography}{10}
+
+\bibitem{page2021prisma}
+Matthew~J. Page, Joanne~E. McKenzie, Patrick~M. Bossuyt, et~al.
+\newblock The {PRISMA} 2020 statement: an updated guideline for reporting
+  systematic reviews.
+\newblock {\em BMJ}, 372:n71, 2021.
+
+\bibitem{penedo2023refinedweb}
+Guilherme Penedo, Quentin Malartic, Daniel Hesslow, et~al.
+\newblock The {RefinedWeb} dataset for {Falcon} {LLM}: outperforming curated
+  corpora with web data only.
+\newblock In {\em Advances in Neural Information Processing Systems 36
+  (Datasets and Benchmarks Track)}, 2023.
+
+\bibitem{soldaini2024dolma}
+Luca Soldaini, Rodney Kinney, Akshita Bhagia, et~al.
+\newblock Dolma: an open corpus of three trillion tokens for language model
+  pretraining research.
+\newblock In {\em Proceedings of the 62nd Annual Meeting of the Association for
+  Computational Linguistics (ACL)}, pages 15725--15788, 2024.
+
+\bibitem{vanstrien2020ocr}
+Daniel van Strien, Kaspar Beelen, Mariona~Coll Ardanuy, Kasra Hosseini, Barbara
+  McGillivray, and Giovanni Colavizza.
+\newblock Assessing the impact of {OCR} quality on downstream {NLP} tasks.
+\newblock In {\em Proceedings of the 12th International Conference on Agents
+  and Artificial Intelligence (ICAART)}, pages 484--496, 2020.
+
+\bibitem{risch2021patentmatch}
+Julian Risch, Nicolas Alder, Christoph Hewel, and Ralf Krestel.
+\newblock {PatentMatch}: a dataset for matching patent claims \& prior art.
+\newblock arXiv preprint arXiv:2012.13919, 2020.
+
+\bibitem{northcutt2021labelerrors}
+Curtis~G. Northcutt, Anish Athalye, and Jonas Mueller.
+\newblock Pervasive label errors in test sets destabilize machine learning
+  benchmarks.
+\newblock In {\em NeurIPS Datasets and Benchmarks Track}, 2021.
+
+\bibitem{lewis2021overlap}
+Patrick Lewis, Pontus Stenetorp, and Sebastian Riedel.
+\newblock Question and answer test-train overlap in open-domain question
+  answering datasets.
+\newblock In {\em Proceedings of the 16th Conference of the European Chapter of
+  the Association for Computational Linguistics (EACL)}, pages 1000--1008,
+  2021.
+
+\bibitem{sogaard2021random}
+Anders S{\o}gaard, Sebastian Ebert, Jasmijn Bastings, and Katja Filippova.
+\newblock We need to talk about random splits.
+\newblock In {\em Proceedings of the 16th Conference of the European Chapter of
+  the Association for Computational Linguistics (EACL)}, pages 1823--1832,
+  2021.
+
+\bibitem{lazaridou2021mind}
+Angeliki Lazaridou, Adhiguna Kuncoro, Elena Gribovskaya, et~al.
+\newblock Mind the gap: assessing temporal generalization in neural language
+  models.
+\newblock In {\em Advances in Neural Information Processing Systems 34}, 2021.
+
+\bibitem{pendlebury2019tesseract}
+Feargus Pendlebury, Fabio Pierazzi, Roberto Jordaney, Johannes Kinder, and
+  Lorenzo Cavallaro.
+\newblock {TESSERACT}: eliminating experimental bias in malware classification
+  across space and time.
+\newblock In {\em 28th USENIX Security Symposium}, pages 729--746, 2019.
+
+\bibitem{ji2020leakage}
+Yitong Ji, Aixin Sun, Jie Zhang, and Chenliang Li.
+\newblock A critical study on data leakage in recommender system offline
+  evaluation.
+\newblock arXiv preprint arXiv:2010.11060, 2020.
+
+\bibitem{suzgun2023hupd}
+Mirac Suzgun, Luke Melas-Kyriazi, Suproteem~K. Sarkar, Scott~Duke Kominers, and
+  Stuart~M. Shieber.
+\newblock The {Harvard USPTO} patent dataset: a large-scale, well-structured,
+  and multi-purpose corpus of patent applications.
+\newblock In {\em Advances in Neural Information Processing Systems 36
+  (Datasets and Benchmarks Track)}, 2023.
+
+\bibitem{alkhalifa2023longeval}
+Rabab Alkhalifa et~al.
+\newblock Overview of the {CLEF}-2023 {LongEval} lab on longitudinal evaluation
+  of model performance.
+\newblock In {\em Experimental IR Meets Multilinguality, Multimodality, and
+  Interaction (CLEF 2023), LNCS 14163}, pages 440--458, 2023.
+
+\end{thebibliography}
+
+\end{document}

@@ -68,6 +68,8 @@ the heading rules need them. It has no K-number digit re-read vote (`k_reread_ch
 
 ## Results
 
+**Fine-tuned models and the final ensemble:** see [`emb_designs/analysis/README.md`](emb_designs/analysis/README.md). The best system is TF-IDF + fine-tuned F2LLM + fine-tuned SPLADE fused by RRF: 80.5 test primary Hit@10, or 81.4 with fusion tuned on dev, against 76.2 for TF-IDF. The zero-shot baselines below are its starting point.
+
 See `results/REPORT.md` (test split, all in-corpus gold, bootstrap 95% CIs, breakdowns by panel and by candidate
 pool size) and `results/metrics.csv`. Earlier runs on fdasearch's own pipeline are kept for comparison in
 `results_v1/` (2010+ corpus, no OCR) and `results_v2/` (closure fetch + OCR + SE-sentence stripping); the ranking of
