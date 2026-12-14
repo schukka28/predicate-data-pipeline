@@ -231,7 +231,7 @@ predicate from another company TF-IDF 62.5, F2LLM 61.2, SPLADE 59.7, ensemble 68
 TF-IDF vs Gemma: both hit 51.6%, only TF-IDF 10.9%, only Gemma 11.2%, both miss 26.4%.
 F2LLM vs Gemma: both hit 53.0%, only F2LLM 8.3%, only Gemma 9.8%, both miss 29.0%.
 
-**Finding.** Gemma is the best single embedding model on masked dev, but only by about 1.5 points, and it is level with
+**Finding.** Gemma is the best single embedding model on masked dev, but only by 1.4 points over F2LLM, and it is level with
 TF-IDF (71.7 vs 72.5 overall, 62.8 vs 62.5 for predicates from another company). Like F2LLM, it finds a different ~10% of
 primaries than TF-IDF: it wins where the wording differs or the predicate sits under another product code, and loses where
 the subject copies the predicate's indications word for word. It also wins on about 10% of queries that F2LLM misses, so it
