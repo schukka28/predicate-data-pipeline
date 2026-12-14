@@ -1,0 +1,64 @@
+# Tests log (Julianna)
+
+Running log of checks run after PR #3. All on the **v2** bundle, **dev** split only; test untouched.
+Primary metrics are over the 2,403 dev queries that have a primary predicate.
+
+## Search methods used here
+
+Common rules (all methods, `evallib.evaluate`): candidates = corpus devices cleared strictly before the subject, subject
+excluded; ranked by score; primary metrics over dev queries with a primary in the corpus (2,403 of 2,445).
+
+**v2 text.** Each device's `text` = device name + Indications for Use + Device Description (summary body if those sections
+were not found), with K-numbers masked and sentences mentioning predicates, substantial equivalence, 510(k) or reference
+devices dropped. A query's `query` is the subject's own `text`. The device name stays in, so a brand shared with the
+predicate can leak (`leak_name`: predicate name of 12+ characters appears verbatim; 24% of queries).
+
+**Product code.** A three-character code the FDA assigns to each generic device type (e.g. `DZE` = endosseous dental
+implant). Every 510(k) clearance is filed under one; a submitter picks it from the FDA classification database. Devices
+under the same code share an intended use and technology type, so same-code devices are the natural predicate pool
+(89% of dev primaries share the subject's code; median 101 earlier same-code devices per dev query).
+
+| Method | Query | Searched | Score | Code |
+|---|---|---|---|---|
+| Product code + recency | subject's product code (no text) | earlier devices | same code first, then newest first | `pc_recency.py` |
+| Device-name search (dropped) | subject's `device_name` | earlier devices' `device_name` | TF-IDF word 1–2-grams, sublinear tf; ties newest first | `name_search.py` |
+| TF-IDF, full text | subject `query` | earlier devices' `text` | TF-IDF word 1–2-grams, sublinear tf, English stop words, min_df 2, max_df 0.5; cosine | `ensemble.py` / `runner.py` |
+| F2LLM-ft | `query` + task instruction | `text`, first 1,024 tokens | fine-tuned F2LLM-v2-0.6B, one vector per text (last token); cosine | `embed.py`, `ensemble.py` |
+| SPLADE-ft | `query` | `text`, 512-token windows max-pooled | fine-tuned sparse term weights over a 30k vocabulary; dot product | `embed.py`, `ensemble.py` |
+| Ensemble (tuned RRF) | the three above | – | sum over members of w / (10 + rank), w = TF-IDF 1.1, F2LLM 1.0, SPLADE 0.6; top 100 per member | `ensemble.py --fusion tuned` |
+
+## 0. Reproduce PR #3 on dev (2026-12-12)
+
+`python ensemble.py eval --data V2 --emb EMB --fusion tuned --splits dev` on Colab CPU.
+Primary Hit@10: ensemble 82.73, TF-IDF 76.07, F2LLM 77.20, SPLADE 76.78. Matches the PR (SPLADE off by 0.08: CPU vs. GPU encoding).
+
+## 1. Product code + recency baseline (2026-12-13)
+
+**Question.** Does the system beat the manual workflow: a startup that knows its device type looks up the FDA product
+code and browses the 510(k)s cleared under it, newest first?
+
+**Method.** [`pc_recency.py`](../pc_recency.py). No text: earlier devices with the subject's product code, ranked by
+clearance date (newest first). Scored with `evallib.evaluate`.
+
+| Dev | Primary Hit@1 | Primary Hit@5 | Primary Hit@10 | Any cited Hit@1 | Any cited Hit@10 |
+|---|---|---|---|---|---|
+| Product code + recency | 4.1 | 16.2 | 26.8 | 4.8 | 30.1 |
+| TF-IDF, full text | 43.0 | – | 76.1 | 50.5 | 82.5 |
+| Ensemble (tuned RRF) | 46.0 | – | 82.7 | 54.1 | 88.6 |
+
+Primary: n = 2,403 dev queries with a primary. Any cited: n = 2,445; a hit if any predicate the subject cites is ranked there
+(42% of dev subjects cite more than one). Both score only the submitter's own citations: other devices may be equally valid
+predicates, so every number is a lower bound.
+
+**Finding.** The product code narrows ~40,000 earlier devices to a median of 101, but recency alone puts the primary in the
+top 10 only 27% of the time (Hit@50 57.5). 11% of primaries sit under a different product code and are unreachable this
+way. Reading the description is what closes the gap to 82.7.
+
+Numbers from a run that kept same-code devices only; `pc_recency.py` ranks other codes after them, which can change only
+queries with fewer than 10 same-code candidates. Reproduce: `python pc_recency.py V2_DIR OUT_DIR` (seconds).
+
+## Dropped: device-name search
+
+[`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
+Dropped as a baseline: it only works when a company reuses its own brand name, and nobody new would type a brand they
+don't know. With only the generic FDA device type as the query it reaches 4.9 Hit@10.
