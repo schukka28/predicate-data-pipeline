@@ -28,13 +28,12 @@
 \begin{minipage}{\wd0}
 \centering
 {\large\textbf{Predicate retrieval on brand-masked test queries}}\\[4pt]
-{\small Test split (2025--Oct 2026): 4,843 queries with a primary predicate, 2,604 of them from another company.\\
-Primary-predicate Hit@$k$ (\%); 95\% bootstrap interval in grey; best value per column in bold.}\\[10pt]
+{\small Percentage of test queries whose primary predicate is ranked in the top 1, 5 or 10.}\\[10pt]
 \usebox0\\[8pt]
 {\footnotesize\raggedright
-\textit{Masking} hides brand words from the subject's device name and from the names of the predicates it cites; generic device words are kept.
-\textit{RRF} fuses each member's top 100 devices: score $=\sum_m w_m/(k+\mathrm{rank}_m)$.
-Tuned $k$ and weights were chosen on the 2024 dev set, and test was scored once.
-Without masking, the same pipeline reproduces every reported test score (final system 81.9, TF-IDF 76.2).\par}
+The grey range under each score is its 95\% confidence interval. It shows how much the score could change if the
+test set had contained a different sample of devices: we redrew the test queries at random 1,000 times, rescored each
+system every time, and kept the middle 95\% of the results. When the intervals of two systems do not overlap, the
+difference between them is unlikely to be due to which devices happened to be in the test set.\par}
 \end{minipage}
 \end{document}
