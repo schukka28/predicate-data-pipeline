@@ -78,7 +78,7 @@ def main():
     ap.add_argument("--out", required=True); ap.add_argument("--tiers", default="orig,masked")
     ap.add_argument("--splits", default="dev,test"); ap.add_argument("--systems", default=",".join([s for s in SINGLE if s != "nomic_li"] + list(FUSIONS)))
     ap.add_argument("--limit", type=int); ap.add_argument("--device"); ap.add_argument("--tfidf-cache")
-    ap.add_argument("--batch", type=int, default=32)
+    ap.add_argument("--batch", type=int, default=8)   # F2LLM is fp32 at up to 1,024 tokens; 32 does not fit a T4
     a = ap.parse_args()
     tiers, splits, want = a.tiers.split(","), a.splits.split(","), a.systems.split(",")
     os.makedirs(os.path.join(a.out, "qrep"), exist_ok=True)
