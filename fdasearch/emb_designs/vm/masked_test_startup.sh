@@ -94,7 +94,8 @@ cd "$W/code" || exit 17
 export HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 HF_HOME=$W/hf PYTHONUNBUFFERED=1 PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
 timeout --signal=TERM "$TIMEOUT" "$W/venv/bin/python" -W ignore::FutureWarning masked_test_eval.py \
   --data "$W/data" --emb "$W/emb" --models "$W/models" --out "$W/out" --device cuda \
-  --tfidf-cache "$W/tfidf.pkl"
+  --tfidf-cache "$W/tfidf.pkl" --split dev && timeout --signal=TERM "$TIMEOUT" "$W/venv/bin/python" -W ignore::FutureWarning masked_test_eval.py \
+  --data "$W/data" --emb "$W/emb" --models "$W/models" --out "$W/out" --device cuda --tfidf-cache "$W/tfidf.pkl" --split test
 rc=$?
 echo "masked_test_eval.py exit $rc"
 exit "$rc"

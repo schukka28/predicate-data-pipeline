@@ -44,8 +44,10 @@ SYSTEMS = {
     "final4": (["tfidf", "f2llm", "splade", "gemma"], 10, {"tfidf": 2.8, "f2llm": 1.0, "splade": 1.8, "gemma": 2.0}),
 }
 # test primary Hit@10 recorded for the paper (unmasked); plain4 had no recorded test number
-EXPECTED_ORIG = {"tfidf": 0.7619, "f2llm": 0.7652, "splade": 0.7568, "gemma": 0.7770,
-                 "plain3": 0.8051, "tuned3": 0.8135, "final4": 0.8193}
+EXPECTED_ORIG = {"test": {"tfidf": 0.7619, "f2llm": 0.7652, "splade": 0.7568, "gemma": 0.7770,
+                          "plain3": 0.8051, "tuned3": 0.8135, "final4": 0.8193},
+                 "dev": {"tfidf": 0.7607, "f2llm": 0.7720, "splade": 0.7678, "gemma": 0.7832,
+                         "plain3": 0.8082, "tuned3": 0.8273, "final4": 0.8348}}
 MISS = 101
 
 
@@ -98,6 +100,9 @@ def summarize(per_query, systems, passes):
                 lo, hi = boot(h); row[f"hit{c}_lo"], row[f"hit{c}_hi"] = 100 * lo, 100 * hi
             h = (ro <= 10).astype(float); row["hit10_other_company"] = 100 * h.mean()
             lo, hi = boot(h); row["hit10_other_company_lo"], row["hit10_other_company_hi"] = 100 * lo, 100 * hi
+            for c, name in (("recall10", "r10"), ("hit1", "h1_any"), ("mrr", "mrr_any")):   # any cited predicate, all queries
+                row[name] = 100 * per_query[f"{ps}:{s}:{c}"].mean()
+            row["n_all"] = len(per_query)
             rows.append(row)
     return pd.DataFrame(rows).rename(columns={"pass_": "pass"}).round(2)
 
@@ -108,6 +113,7 @@ def main():
     ap.add_argument("--out", required=True); ap.add_argument("--masked"); ap.add_argument("--applicants")
     ap.add_argument("--device"); ap.add_argument("--tfidf-cache")
     ap.add_argument("--gate-tol", type=float, default=0.001); ap.add_argument("--gemma-check", type=int, default=200)
+    ap.add_argument("--split", default="test", choices=["dev", "test"])
     ap.add_argument("--limit", type=int, default=0, help="tests only: first N test queries (disables the gate)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
@@ -115,10 +121,10 @@ def main():
 
     # ---------------------------------------------------------------- data
     corpus, queries = E.load_v2(a.data)
-    test = queries[queries.split == "test"].reset_index(drop=True)
+    test = queries[queries.split == a.split].reset_index(drop=True)
     masked_path = a.masked or os.path.join(a.data, "queries_masked.parquet")
     mq = pd.read_parquet(masked_path)
-    mq = mq[mq.split == "test"] if "split" in mq else mq
+    mq = mq[mq.split == a.split] if "split" in mq else mq
     mt = mq.set_index("k")
     missing = set(test.k) - set(mt.index)
     assert not missing, f"{len(missing)} test queries missing from {masked_path}"
@@ -183,7 +189,7 @@ def main():
     def saved(m, stem):
         r = ens.reps[m]; rep = embed.load_rep(r["dir"], stem, r["kind"])
         ids = json.load(open(os.path.join(r["dir"], f"{stem}_ids.json")))
-        full = queries[queries.split == "test"].k.tolist()
+        full = queries[queries.split == a.split].k.tolist()
         assert ids == full, f"{m}: {stem} rows do not match the test queries"
         return EN._rows(rep, 0, a.limit) if a.limit else rep
 
@@ -197,7 +203,7 @@ def main():
     checks["encoder_parity_min_cosine"] = {}
     for m in ("f2llm", "splade", "gemma"):
         name = GEMMA if m == "gemma" else m
-        c = min_cos(ens.encode(name, test["query"].tolist()[:n_chk]), EN._rows(saved(name, "queries_test"), 0, n_chk))
+        c = min_cos(ens.encode(name, test["query"].tolist()[:n_chk]), EN._rows(saved(name, f"queries_{a.split}"), 0, n_chk))
         checks["encoder_parity_min_cosine"][m] = c
         log(f"{m}: fresh vs saved unmasked query vectors on {n_chk} queries, min cosine {c:.5f}")
         assert c >= 0.999, f"{m}: this encoder does not reproduce the saved query vectors (min cosine {c})"
@@ -210,12 +216,12 @@ def main():
             if m == "tfidf":
                 rep = ens.encode("tfidf", texts)
             elif ps == "orig":
-                rep = saved(name, "queries_test")
+                rep = saved(name, f"queries_{a.split}")
             else:
                 rep = ens.encode(name, texts)
                 if m == "gemma":   # the team's saved masked vectors, made from the same file: should agree
                     try:
-                        c = min_cos(rep[:n_chk], saved(name, "queries_test_masked")[:n_chk])
+                        c = min_cos(rep[:n_chk], saved(name, f"queries_{a.split}_masked")[:n_chk])
                         checks["gemma_saved_masked_vs_fresh_min_cosine"] = c
                         log(f"gemma: fresh vs saved masked query vectors, min cosine {c:.5f}")
                     except (FileNotFoundError, AssertionError) as e:
@@ -223,26 +229,31 @@ def main():
             df, top = E.evaluate(ens.score_fn(name, rep, n_need), ens.corpus, test, f"{ps}:{m}")
             tops[ps][m] = top
             per_query[f"{ps}:{m}"] = primary_ranks(top, test.primary, kidx)
+            for c in ("recall10", "hit1", "mrr"):
+                per_query[f"{ps}:{m}:{c}"] = df[c].values
             log(f"[{ps}] {m}: primary Hit@10 {df.prim_hit10.mean():.4f} ({time.time() - t0:.0f}s)")
         for s, (mem, k, w) in SYSTEMS.items():
             df, top = E.evaluate(fuse(tops[ps], mem, ens.n, k, w), ens.corpus, test, f"{ps}:{s}")
             per_query[f"{ps}:{s}"] = primary_ranks(top, test.primary, kidx)
+            for c in ("recall10", "hit1", "mrr"):
+                per_query[f"{ps}:{s}:{c}"] = df[c].values
             log(f"[{ps}] {s}: primary Hit@10 {df.prim_hit10.mean():.4f}")
         if ps == "orig":
-            got = {s: float((per_query.loc[per_query.primary.notna(), f"orig:{s}"] <= 10).mean()) for s in EXPECTED_ORIG}
-            checks["orig_gate"] = {s: {"got": round(got[s], 4), "expected": v} for s, v in EXPECTED_ORIG.items()}
+            exp = EXPECTED_ORIG[a.split]
+            got = {s: float((per_query.loc[per_query.primary.notna(), f"orig:{s}"] <= 10).mean()) for s in exp}
+            checks["orig_gate"] = {s: {"got": round(got[s], 4), "expected": v} for s, v in exp.items()}
             bad = {s: v for s, v in checks["orig_gate"].items() if abs(v["got"] - v["expected"]) > a.gate_tol}
-            json.dump(checks, open(os.path.join(a.out, "checks.json"), "w"), indent=1)
+            json.dump(checks, open(os.path.join(a.out, f"checks_{a.split}.json"), "w"), indent=1)
             if bad and not a.limit:
                 raise SystemExit(f"GATE: unmasked test does not reproduce the paper: {bad}")
             log("gate: unmasked test reproduces the paper" + (" (skipped: --limit)" if a.limit else ""))
 
     systems = MEMBERS + list(SYSTEMS)
-    per_query.to_csv(os.path.join(a.out, "per_query_test.csv"), index=False)
+    per_query.to_csv(os.path.join(a.out, f"per_query_{a.split}.csv"), index=False)
     res = summarize(per_query, systems, ["orig", "masked"])
-    res.to_csv(os.path.join(a.out, "summary_test.csv"), index=False)
-    json.dump(checks, open(os.path.join(a.out, "checks.json"), "w"), indent=1)
-    cols = ["pass", "system", "n", "hit1", "hit5", "hit10", "n_other_company", "hit10_other_company"]
+    res.to_csv(os.path.join(a.out, f"summary_{a.split}.csv"), index=False)
+    json.dump(checks, open(os.path.join(a.out, f"checks_{a.split}.json"), "w"), indent=1)
+    cols = ["pass", "system", "n", "hit1", "hit5", "hit10", "n_other_company", "hit10_other_company", "r10", "h1_any", "mrr_any"]
     print(res[cols].to_string(index=False), flush=True)
 
 
