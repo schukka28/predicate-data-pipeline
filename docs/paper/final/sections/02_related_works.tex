@@ -1,43 +1,44 @@
 % =====================================================================================================
-% Related Works -- owner: Saumil Harsha Chukka (written). Every citation checked against its publisher or arXiv page.
+% Related Works -- owner: Saumil Harsha Chukka (written; final text from the team's Google Doc).
 % =====================================================================================================
 \section{Related Works}
 \label{sec:related}
 
 \note{This section helps the reader understand the research context of your work, by providing an overview of existing work in the area. (Template instructions hidden here; this section is written.)}
 
-\paragraph{The 510(k) predicate record.}
-Work on predicates has so far been descriptive. \citet{pai2021genealogy} mined about 78,000 510(k) summaries to map
-predicate ``genealogies''. \citet{muehlematter2023predicate} traced the predicate networks of AI/ML devices and found
-that over a third descend from devices without any AI/ML component. \citet{kadakia2023recalled} showed that devices
-cleared on recalled predicates are 6.4 times as likely to be recalled themselves. These studies read the citation
-graph after the fact. We use the same citations as supervision, to rank candidate predicates \emph{before} a
-submission is written. We know of no prior work that frames predicate selection as retrieval.
+\paragraph{510(k) predicates.}
+Prior work on predicates looks backward, mapping the citation pathways between devices that have already been
+cleared. \citet{pai2021genealogy} traced predicate ``genealogies'' across about 78,000 510(k) summaries.
+\citet{muehlematter2023predicate} followed the predicate chains of AI/ML devices and found that over a third trace back
+to devices with no AI/ML component. \citet{kadakia2023recalled} showed that devices cleared on recalled predicates are
+6.4 times as likely to be recalled themselves. These studies show that the choice of predicate matters, including for
+how safe a device turns out to be. Our project uses the same citations differently: rather than analyzing them after
+the fact, we treat them as training labels to suggest a predicate before a submission is written.
 
-\paragraph{Document-to-document retrieval with citations as labels.}
-The closest tasks are patent prior-art search, which matches a full application against earlier
-filings~\citep{shalaby2019patent,risch2021patentmatch,suzgun2023hupd}, and scientific-document similarity, where
-SPECTER learns from citation links~\citep{cohan2020specter}. As in those tasks, our queries are long technical
-documents in a specialized vocabulary, and the labels are what an author chose to cite, which undercounts the valid
-answers. In biomedicine, MedCPT showed that contrastive training on in-domain relevance signals beats general-purpose
-encoders~\citep{jin2023medcpt}. That result motivates our fine-tuning on (subject, predicate) pairs.
+\paragraph{Search over FDA device records.}
+Two recent papers apply language models to FDA device records. \citet{kavishwar2025fdaaisearch} made 1,247 AI-enabled
+devices searchable from a free-text description of a clinical need, combining embeddings of LLM-extracted device
+features with BM25 keyword search. On 140 imaging devices, this hybrid ranked the correct device first 76--83\% of the
+time, only slightly ahead of either method alone. \citet{li2026regulatory} used an LLM pipeline to extract structured
+data from FDA decision summaries, matching expert annotation on 98--99\% of primary predicates, and noted that simple
+pattern matching already recovers predicate numbers well. Together, these papers show that searching device summaries
+is feasible and that predicate citations can be extracted reliably, but neither trains a model for the search itself.
+That is the step our project takes.
 
-\paragraph{Lexical, dense and learned-sparse retrievers.}
-Term weighting~\citep{salton1988termweighting} and BM25~\citep{robertson2009bm25} remain hard to beat out of domain:
-on BEIR, BM25 outperformed most zero-shot dense retrievers~\citep{thakur2021beir}, and our zero-shot results repeat
-this finding in a regulatory domain. Dense bi-encoders~\citep{reimers2019sbert,karpukhin2020dpr} are trained with
-InfoNCE~\citep{oord2018cpc} on in-batch and mined hard negatives~\citep{xiong2021ance}, ideally with likely false
-negatives removed~\citep{qu2021rocketqa}. This recipe underlies the general-purpose embedders we evaluate and fine-tune: E5,
-BGE, Nomic Embed, Qwen3-Embedding, EmbeddingGemma and
-F2LLM~\citep{wang2022e5,xiao2023cpack,chen2024bgem3,nussbaum2024nomic,zhang2025qwen3embedding,vera2025embeddinggemma,zhang2025f2llm,zhang2026f2llmv2}.
-They are compared on MTEB~\citep{muennighoff2023mteb}, which contains no regulatory text. GradCache makes large
-contrastive batches fit on one GPU~\citep{gao2021gradcache}. Learned-sparse SPLADE keeps exact term matching but
-learns term weights and expansions, with a FLOPS penalty for
-sparsity~\citep{formal2021splade,formal2021spladev2,paria2020flops,geng2024inferencefree}. Late-interaction models
-such as ColBERT keep one vector per token and score with MaxSim~\citep{khattab2020colbert}.
+\paragraph{Citations as training labels.}
+Learning from citations has precedent in document-to-document retrieval. SPECTER~\citep{cohan2020specter}, which
+inspired our approach, learns paper embeddings without any hand labels by treating a cited paper as relevant to the
+paper that cites it. Predicate citations fit this setup closely: a 510(k) summary naming its predicate is the
+company's own statement that the two devices are comparable, so every (device, predicate) pair is a ready-made training
+example.
 
-\paragraph{Hybrid retrieval and rank fusion.}
-Lexical and dense retrievers fail on different queries, so combining them helps~\citep{luan2021sparse}. Reciprocal
-rank fusion (RRF) needs no score calibration and has one constant, usually $k{=}60$~\citep{cormack2009rrf}.
-\citet{bruch2023fusion} showed that RRF is sensitive to $k$. We observe the same: tuning $k$ and per-model weights
-on dev adds 0.7--0.8 test points over $k{=}60$ with the same models (\cref{sec:res-fusion}).
+\paragraph{Retrieval and embedding models.}
+Lexical methods such as TF-IDF and BM25~\citep{salton1988termweighting,robertson2009bm25} remain hard to beat outside
+the domain a model was trained on~\citep{thakur2021beir}, which is why TF-IDF is the main baseline we set out to beat.
+Dense embedders instead map each text to a single vector, so they can match devices described with different words.
+They are trained contrastively, and \citet{qu2021rocketqa} showed the value of removing likely false negatives
+(relevant documents wrongly treated as non-matches), which matters for us because many devices cite the same
+predicate. However, open embedders are trained on general-domain text, not regulatory text, which is where fine-tuning
+on predicate pairs could help. Learned sparse models such as SPLADE~\citep{formal2021splade} sit between the two,
+keeping exact word matching but learning which terms matter. No prior work trains a retriever on predicate citations,
+which is the gap our project fills.
