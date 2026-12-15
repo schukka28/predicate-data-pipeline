@@ -190,7 +190,8 @@ def write_tables(S, out):
     f = lambda v: "" if pd.isna(v) else f"{v:.1f}"
     cols = [("dev", "pH@10"), ("test", "pH@10"), ("dev", "oc_pH@10"), ("test", "oc_pH@10"),
             ("test", "pH@1"), ("test", "pH@5"), ("test", "R@10"), ("test", "H@1"), ("test", "MRR")]
-    md = ["| System | " + " | ".join(f"{sp} {c}" for sp, c in cols) + " |", "|---" * (len(cols) + 1) + "|"]
+    NAME = {"oc_pH@10": "pH@10, other company"}
+    md = ["| System | " + " | ".join(f"{sp} {NAME.get(c, c)}" for sp, c in cols) + " |", "|---" * (len(cols) + 1) + "|"]
     for t in ("orig", "masked"):
         if t not in set(S.tier):
             continue
