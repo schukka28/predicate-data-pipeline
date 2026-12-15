@@ -149,6 +149,8 @@ def main():
                             os.makedirs(d, exist_ok=True)
                             rep = ens.encoder(folder).encode(texts, "query", batch=a.batch)
                             embed.save_rep(d, "q", rep); open(os.path.join(d, "DONE"), "w").close()
+                            ens._encoders.pop(folder, None)          # free GPU memory before the next model
+                            import gc, torch; gc.collect(); torch.cuda.empty_cache() if torch.cuda.is_available() else None
                     fn = ens.score_fn(folder, rep, n_need)
                 else:
                     continue
