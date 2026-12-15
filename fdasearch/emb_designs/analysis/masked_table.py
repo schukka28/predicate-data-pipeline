@@ -13,7 +13,8 @@ Systems (a system is skipped, with a note, when its embeddings or model folder i
   tfidf       TF-IDF 1-2-grams (ensemble.TFIDF_ARGS)       bge, nomic_li, splade, f2llm, gemma   fine-tuned models
   plain3      TF-IDF + F2LLM + SPLADE, plain RRF (k 60)    tuned3    same, k 10, weights 1.1 / 1 / 0.6
   final4      + EmbeddingGemma, k 10, weights TF-IDF 2.8 / F2LLM 1 / SPLADE 1.8 / Gemma 2.0
-Gemini embedding-001 (and TF-IDF + Gemini) needs the Gemini API and is not rerun here.
+Gemini embedding-001 (and TF-IDF + Gemini) needs the Gemini API and is not rerun here. nomic_li is left out by default:
+its MaxSim over every token of the 49k-document corpus takes many hours on a T4 (pass --systems ...,nomic_li to include it).
 
 Metrics (%). Primary metrics use queries whose primary predicate is in the corpus:
   pH@1, pH@5, pH@10   the primary predicate is ranked in the top 1 / 5 / 10
@@ -75,7 +76,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True); ap.add_argument("--emb", required=True); ap.add_argument("--models")
     ap.add_argument("--out", required=True); ap.add_argument("--tiers", default="orig,masked")
-    ap.add_argument("--splits", default="dev,test"); ap.add_argument("--systems", default=",".join(SINGLE + list(FUSIONS)))
+    ap.add_argument("--splits", default="dev,test"); ap.add_argument("--systems", default=",".join([s for s in SINGLE if s != "nomic_li"] + list(FUSIONS)))
     ap.add_argument("--limit", type=int); ap.add_argument("--device"); ap.add_argument("--tfidf-cache")
     ap.add_argument("--batch", type=int, default=32)
     a = ap.parse_args()

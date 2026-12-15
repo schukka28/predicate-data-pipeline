@@ -224,7 +224,8 @@ paper's table before the masked numbers are trusted.
 
 Columns: pH@k = primary Hit@k (queries with a primary); "other company" = the same on queries whose primary predicate
 is another company's (see Terms); R@10, H@1, MRR = any cited predicate, all queries.
-Not rerun: Gemini embedding-001 and TF-IDF + Gemini (they need the Gemini API).
+Not rerun: Gemini embedding-001 and TF-IDF + Gemini (they need the Gemini API), and nomic-LI (its token-by-token
+MaxSim over the whole corpus takes many hours on a T4; it is in no ensemble).
 
 Code: [`masked_table.py`](masked_table.py).
 
