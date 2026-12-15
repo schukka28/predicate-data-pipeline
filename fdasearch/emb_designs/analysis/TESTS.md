@@ -208,6 +208,28 @@ Reproduce: `python error_analysis.py ranks --data V2 --emb EMB --models MODELS -
 EmbeddingGemma) without re-running step 1: save a CSV with columns `k, rank` for the same masked dev queries and pass
 `--extra gemma=that.csv --b gemma`.
 
+## 5. Final results table on masked queries, dev and test (2026-12-15, in progress)
+
+**Question.** The final paper's results table (every system, original queries) was scored with names in the query.
+How does every row change on the masked queries, overall and for predicates from another company?
+
+**Rule.** Nothing is retrained or re-tuned. Fusion weights stay as chosen on original-query dev (tuned3: k 10, TF-IDF
+1.1 / F2LLM 1 / SPLADE 0.6; final4: k 10, TF-IDF 2.8 / F2LLM 1 / SPLADE 1.8 / EmbeddingGemma 2.0). Corpus vectors are
+unchanged; each model re-encodes only the queries. Test is scored once, here.
+
+**Step 1, reproduce.** `--tiers orig` re-scores every row from the saved query vectors. Every cell must match the
+paper's table before the masked numbers are trusted.
+
+**Step 2, masked.** `--tiers masked` uses `v2/queries_masked.parquet` (test 2b, PR #6).
+
+Columns: pH@k = primary Hit@k (queries with a primary); "other company" = the same on queries whose primary predicate
+is another company's (see Terms); R@10, H@1, MRR = any cited predicate, all queries.
+Not rerun: Gemini embedding-001 and TF-IDF + Gemini (they need the Gemini API).
+
+Code: [`masked_table.py`](masked_table.py).
+
+Results: pending.
+
 ## Dropped: device-name search
 
 [`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
