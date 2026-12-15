@@ -126,7 +126,10 @@ def main():
                     fn = lambda qi: (pcs == q.product_code[qi]).astype(float) + recency
                 elif m == "bm25":
                     qt = bm25s.tokenize(texts, stopwords="en", stemmer=st, return_ids=False)
-                    fn = lambda qi, qt=qt: bm.get_scores(qt[qi])
+                    empty = sum(not t for t in qt)
+                    if empty:
+                        log(f"[{split}/{tier}] bm25: {empty} queries have no words left after stop words; they score 0")
+                    fn = lambda qi, qt=qt: bm.get_scores(qt[qi]) if qt[qi] else np.zeros(n)
                 elif m == "tfidf":
                     fn = ens.score_fn("tfidf", ens.encode("tfidf", texts), n_need)
                 elif m in have:
