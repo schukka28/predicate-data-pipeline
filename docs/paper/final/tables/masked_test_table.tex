@@ -1,0 +1,40 @@
+\documentclass[border=12pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{booktabs}
+\usepackage[table]{xcolor}
+\usepackage{makecell}
+\definecolor{finalrow}{HTML}{E8F0FB}
+\renewcommand{\cellalign}{c}
+\begin{document}
+\sbox0{\small\setlength{\tabcolsep}{7pt}\renewcommand{\arraystretch}{1.15}%
+\begin{tabular}{l c c c c c c}
+\toprule
+\textbf{System} & \textbf{RRF $k$} & \textbf{Weights} & \textbf{Hit@1} & \textbf{Hit@5} & \textbf{Hit@10} & \makecell{\textbf{Hit@10,}\\\textbf{another company}} \\
+\midrule
+\multicolumn{7}{l}{\textsc{Single models}} \\[2pt]
+\makecell[l]{TF-IDF\\[-1pt]{\scriptsize\color{gray}\textit{keyword baseline}}} & -- & -- & \makecell{38.8\\[-1pt]{\scriptsize\color{gray}[37.5, 40.1]}} & \makecell{63.8\\[-1pt]{\scriptsize\color{gray}[62.4, 65.1]}} & \makecell{71.7\\[-1pt]{\scriptsize\color{gray}[70.4, 73.0]}} & \makecell{59.9\\[-1pt]{\scriptsize\color{gray}[58.1, 61.7]}} \\\addlinespace[2pt]
+\makecell[l]{F2LLM-v2-0.6B\\[-1pt]{\scriptsize\color{gray}\textit{fine-tuned dense embedder}}} & -- & -- & \makecell{32.7\\[-1pt]{\scriptsize\color{gray}[31.3, 34.0]}} & \makecell{59.0\\[-1pt]{\scriptsize\color{gray}[57.5, 60.3]}} & \makecell{68.7\\[-1pt]{\scriptsize\color{gray}[67.5, 70.0]}} & \makecell{58.1\\[-1pt]{\scriptsize\color{gray}[56.2, 60.0]}} \\\addlinespace[2pt]
+\makecell[l]{SPLADE (v2-distill)\\[-1pt]{\scriptsize\color{gray}\textit{fine-tuned learned-sparse model}}} & -- & -- & \makecell{33.0\\[-1pt]{\scriptsize\color{gray}[31.6, 34.4]}} & \makecell{58.3\\[-1pt]{\scriptsize\color{gray}[56.9, 59.7]}} & \makecell{68.2\\[-1pt]{\scriptsize\color{gray}[66.9, 69.5]}} & \makecell{56.8\\[-1pt]{\scriptsize\color{gray}[54.8, 58.6]}} \\\addlinespace[2pt]
+\makecell[l]{EmbeddingGemma-300M\\[-1pt]{\scriptsize\color{gray}\textit{fine-tuned dense embedder}}} & -- & -- & \makecell{33.7\\[-1pt]{\scriptsize\color{gray}[32.3, 35.0]}} & \makecell{60.2\\[-1pt]{\scriptsize\color{gray}[58.9, 61.5]}} & \makecell{70.7\\[-1pt]{\scriptsize\color{gray}[69.5, 71.9]}} & \makecell{60.6\\[-1pt]{\scriptsize\color{gray}[58.7, 62.3]}} \\\addlinespace[2pt]
+\midrule
+\multicolumn{7}{l}{\textsc{RRF ensembles} \small(weights listed in member order)} \\[2pt]
+\makecell[l]{TF-IDF + F2LLM + SPLADE\\[-1pt]{\scriptsize\color{gray}\textit{standard RRF}}} & 60 & 1 / 1 / 1 & \makecell{39.4\\[-1pt]{\scriptsize\color{gray}[38.1, 40.8]}} & \makecell{66.5\\[-1pt]{\scriptsize\color{gray}[65.2, 67.9]}} & \makecell{75.2\\[-1pt]{\scriptsize\color{gray}[74.0, 76.3]}} & \makecell{65.4\\[-1pt]{\scriptsize\color{gray}[63.7, 67.3]}} \\\addlinespace[2pt]
+\makecell[l]{TF-IDF + F2LLM + SPLADE\\[-1pt]{\scriptsize\color{gray}\textit{tuned RRF}}} & 10 & 1.1 / 1.0 / 0.6 & \makecell{39.8\\[-1pt]{\scriptsize\color{gray}[38.4, 41.1]}} & \makecell{67.5\\[-1pt]{\scriptsize\color{gray}[66.2, 68.7]}} & \makecell{76.2\\[-1pt]{\scriptsize\color{gray}[75.0, 77.3]}} & \makecell{66.2\\[-1pt]{\scriptsize\color{gray}[64.5, 68.1]}} \\\addlinespace[2pt]
+\makecell[l]{TF-IDF + F2LLM + SPLADE + EmbeddingGemma\\[-1pt]{\scriptsize\color{gray}\textit{standard RRF}}} & 60 & 1 / 1 / 1 / 1 & \makecell{38.8\\[-1pt]{\scriptsize\color{gray}[37.4, 40.2]}} & \makecell{66.9\\[-1pt]{\scriptsize\color{gray}[65.6, 68.2]}} & \makecell{75.8\\[-1pt]{\scriptsize\color{gray}[74.7, 76.9]}} & \makecell{66.1\\[-1pt]{\scriptsize\color{gray}[64.3, 67.9]}} \\\addlinespace[2pt]
+\cmidrule(lr){1-7}
+\makecell[l]{TF-IDF + F2LLM + SPLADE + EmbeddingGemma\\[-1pt]{\scriptsize\color{gray}\textit{\textbf{final system}, tuned RRF}}} & 10 & 2.8 / 1.0 / 1.8 / 2.0 & \makecell{\textbf{40.0}\\[-1pt]{\scriptsize\color{gray}[38.6, 41.4]}} & \makecell{\textbf{68.0}\\[-1pt]{\scriptsize\color{gray}[66.8, 69.4]}} & \makecell{\textbf{76.9}\\[-1pt]{\scriptsize\color{gray}[75.8, 78.1]}} & \makecell{\textbf{67.0}\\[-1pt]{\scriptsize\color{gray}[65.3, 68.9]}} \\
+\bottomrule
+\end{tabular}}%
+\begin{minipage}{\wd0}
+\centering
+{\large\textbf{Predicate retrieval on brand-masked test queries}}\\[4pt]
+{\small Test split (2025--Oct 2026): 4,843 queries with a primary predicate, 2,604 of them from another company.\\
+Primary-predicate Hit@$k$ (\%); 95\% bootstrap interval in grey; best value per column in bold.}\\[10pt]
+\usebox0\\[8pt]
+{\footnotesize\raggedright
+\textit{Masking} hides brand words from the subject's device name and from the names of the predicates it cites; generic device words are kept.
+\textit{RRF} fuses each member's top 100 devices: score $=\sum_m w_m/(k+\mathrm{rank}_m)$.
+Tuned $k$ and weights were chosen on the 2024 dev set, and test was scored once.
+Without masking, the same pipeline reproduces every reported test score (final system 81.9, TF-IDF 76.2).\par}
+\end{minipage}
+\end{document}
