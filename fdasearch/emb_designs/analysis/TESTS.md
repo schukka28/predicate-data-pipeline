@@ -208,7 +208,7 @@ Reproduce: `python error_analysis.py ranks --data V2 --emb EMB --models MODELS -
 EmbeddingGemma) without re-running step 1: save a CSV with columns `k, rank` for the same masked dev queries and pass
 `--extra gemma=that.csv --b gemma`.
 
-## 5. Final results table on masked queries, dev and test (2026-12-15, in progress)
+## 5. Final results table on masked queries, dev and test (2026-12-15)
 
 **Question.** The final paper's results table (every system, original queries) was scored with names in the query.
 How does every row change on the masked queries, overall and for predicates from another company?
@@ -229,7 +229,43 @@ MaxSim over the whole corpus takes many hours on a T4; it is in no ensemble).
 
 Code: [`masked_table.py`](masked_table.py).
 
-Results: pending.
+**How it was run (2026-12-15).** Step 1 on a Colab T4. Step 2: product code, BM25, TF-IDF, bge, SPLADE and
+EmbeddingGemma on Colab; F2LLM's masked queries were encoded on a Mac CPU (fp32, ~0.6 s/query; the T4 ran out of
+memory) and loaded from the cache (`OUT/qrep/`). Outputs: `gs://coms4705-510k-data-515500/results/masked_table_20261215/`
+(final run in `colab_masked_final/masked/`) and [`results/masked_table/`](results/masked_table/).
+
+**Step 1 result: reproduces the paper's table.** Every row matches PR #12's table except two cells off by 0.1
+(SPLADE dev 76.8 vs 76.9, standard RRF dev 80.8 vs 80.9), the known gap between the training run (GPU) and the saved
+SPLADE vectors (CPU) described in the analysis README. Numbers: [`table_orig_check.md`](results/masked_table/table_orig_check.md).
+
+**Step 2 result: masked queries** ([`table_masked.md`](results/masked_table/table_masked.md), LaTeX in
+[`table_masked.tex`](results/masked_table/table_masked.tex), all metrics in `summary_masked.csv`).
+
+| System | pH@10 original, dev / test | pH@10 masked, dev / test | Other company masked, dev / test |
+|---|---|---|---|
+| Product code, newest first | 26.8 / 25.9 | 26.8 / 25.9 | 21.8 / 20.0 |
+| BM25 | 72.4 / 72.1 | 67.6 / 66.9 | 55.6 / 53.8 |
+| TF-IDF | 76.1 / 76.2 | 72.5 / 71.7 | 62.5 / 59.9 |
+| bge-base, fine-tuned | 74.6 / 74.2 | 67.6 / 66.6 | 57.8 / 55.7 |
+| SPLADE, fine-tuned | 76.9 / 75.7 | 70.0 / 68.2 | 59.7 / 56.8 |
+| F2LLM, fine-tuned | 77.2 / 76.5 | 70.3 / 68.8 | 61.3 / 58.1 |
+| EmbeddingGemma, fine-tuned | 78.3 / 77.7 | 71.7 / 70.7 | 62.8 / 60.7 |
+| TF-IDF + F2LLM + SPLADE, standard RRF | 80.9 / 80.5 | 76.1 / 75.2 | 67.0 / 65.3 |
+| tuned k and weights | 82.7 / 81.4 | 77.6 / 76.1 | 68.7 / 66.1 |
+| + EmbeddingGemma (final system) | 83.5 / 81.9 | 77.7 / 76.9 | 69.1 / 67.1 |
+
+Other company: dev n = 1,332, test n = 2,604 queries with a primary.
+
+**Cross-checks.** Masked dev matches the earlier masked runs (test 2b and 4b): TF-IDF 72.5, F2LLM 70.3, SPLADE 70.0,
+Gemma 71.7, tuned ensemble 77.6 (77.4 in masked_eval.py, whose mask differs slightly from the shared file). Masked test
+matches Keyvan's notebook (PR #8) within 0.1: TF-IDF 71.7, Gemma 70.7 (70.8), standard RRF 75.2, tuned 76.1 (76.2).
+
+**What it shows.**
+- Masking costs the fine-tuned models 7 to 8 points of test pH@10, and TF-IDF and BM25 4 to 5. Without brand
+  words, TF-IDF (71.7) is the best single system; EmbeddingGemma (70.7) was 1.5 points above it on original queries.
+- The ensembles lose about 5 points and stay well ahead: the final system is 5.2 points above TF-IDF on masked test
+  (5.7 on original queries) and 7.2 points above it on the other-company subset (67.1 vs 59.9).
+- Adding EmbeddingGemma to the tuned ensemble gains 0.8 on masked test and 0.1 on masked dev.
 
 ## Dropped: device-name search
 
