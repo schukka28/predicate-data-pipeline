@@ -11,6 +11,7 @@ the fusion weights are the ones chosen on original-query dev (ensemble.FUSION["t
 Systems (a system is skipped, with a note, when its embeddings or model folder is missing):
   pc_recency  product code, newest first (no text)        bm25      BM25 (bm25s, English stemmer, as run_baselines.py)
   tfidf       TF-IDF 1-2-grams (ensemble.TFIDF_ARGS)       bge, nomic_li, splade, f2llm, gemma   fine-tuned models
+  zs_bge, zs_splade, zs_f2llm, zs_gemma   the same base models before fine-tuning (zeroshot_models.py, then embed.py)
   plain3      TF-IDF + F2LLM + SPLADE, plain RRF (k 60)    tuned3    same, k 10, weights 1.1 / 1 / 0.6
   final4      + EmbeddingGemma, k 10, weights TF-IDF 2.8 / F2LLM 1 / SPLADE 1.8 / Gemma 2.0
 Gemini embedding-001 (and TF-IDF + Gemini) needs the Gemini API and is not rerun here. nomic_li is left out by default:
@@ -46,14 +47,20 @@ from masked_eval import applicants
 
 GEMMA = "embeddinggemma-300m-510k-ft"
 MODELS = {"bge": "bge-base-primary-1ep", "nomic_li": "nomic-li-ft", "splade": "splade-v2-distill-ft",
-          "f2llm": "f2llm-v2-0.6b-ft", "gemma": GEMMA}
-SINGLE = ["pc_recency", "bm25", "tfidf", "bge", "nomic_li", "splade", "f2llm", "gemma"]
+          "f2llm": "f2llm-v2-0.6b-ft", "gemma": GEMMA,
+          # zero-shot base models (analysis/zeroshot_models.py downloads them; embed.py makes their corpus vectors)
+          "zs_bge": "zs-bge-base-en-v1.5", "zs_splade": "zs-splade-v2-distill", "zs_f2llm": "zs-f2llm-v2-0.6b",
+          "zs_gemma": "zs-embeddinggemma-300m"}
+ZERO = ["zs_bge", "zs_splade", "zs_f2llm", "zs_gemma"]
+SINGLE = ["pc_recency", "bm25", "tfidf"] + ZERO + ["bge", "nomic_li", "splade", "f2llm", "gemma"]
 FUSIONS = {"plain3": (["tfidf", "f2llm", "splade"], EN.RRF_K, None),
            "tuned3": (["tfidf", "f2llm", "splade"], EN.FUSION["tuned"]["rrf_k"], EN.FUSION["tuned"]["weights"]),
            "final4": (["tfidf", "f2llm", "splade", "gemma"], 10, {"tfidf": 2.8, "f2llm": 1.0, "splade": 1.8, "gemma": 2.0})}
 LABEL = {"pc_recency": "Product code, newest first", "bm25": "BM25", "tfidf": "TF-IDF",
          "bge": "bge-base, fine-tuned", "nomic_li": "nomic-LI, fine-tuned", "splade": "SPLADE, fine-tuned",
          "f2llm": "F2LLM, fine-tuned", "gemma": "EmbeddingGemma, fine-tuned",
+         "zs_bge": "bge-base, zero-shot", "zs_splade": "SPLADE, zero-shot", "zs_f2llm": "F2LLM, zero-shot",
+         "zs_gemma": "EmbeddingGemma, zero-shot",
          "plain3": "TF-IDF + F2LLM + SPLADE, standard RRF", "tuned3": " tuned $k$ and weights",
          "final4": " + EmbeddingGemma, re-tuned (final system)"}
 
@@ -208,7 +215,7 @@ def write_tables(S, out):
            r" & \multicolumn{2}{c}{pH@10} & \multicolumn{2}{c}{pH@10, other company} & \multicolumn{4}{c}{Test} \\",
            r"\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-9}",
            r"System & Dev & Test & Dev & Test & pH@1 & pH@5 & R@10 & MRR \\", r"\midrule"]
-    groups = [[s for s in ("pc_recency", "bm25", "tfidf") if s in order],
+    groups = [[s for s in ("pc_recency", "bm25", "tfidf") if s in order], [s for s in ZERO if s in order],
               [s for s in ("bge", "nomic_li", "splade", "f2llm", "gemma") if s in order],
               [s for s in FUSIONS if s in order]]
     tc = [("dev", "pH@10"), ("test", "pH@10"), ("dev", "oc_pH@10"), ("test", "oc_pH@10"),
