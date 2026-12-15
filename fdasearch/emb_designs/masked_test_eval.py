@@ -162,6 +162,21 @@ def main():
     ens = EN.Ensemble(a.data, a.emb, members=["tfidf", "f2llm", "splade", GEMMA], models=a.models,
                       device=a.device, tfidf_cache=a.tfidf_cache)
     kidx = ens.kidx
+    # EmbeddingGemma-ft was embedded outside embed.py (manifest: max_len 1024, the model's own prompts, bf16 autocast);
+    # load its encoder with exactly those settings so masked queries are encoded the way its corpus vectors were
+    gs = ens.reps[GEMMA]["settings"]
+    genc = embed.load_model(os.path.join(a.models, GEMMA), ens.device, max_len=gs["max_len"])
+    assert genc.settings["prompts"] == gs["prompts"], (genc.settings["prompts"], gs["prompts"])
+    if gs.get("autocast") == "bfloat16" and str(ens.device).startswith("cuda"):
+        import torch
+        plain_encode = genc.encode
+
+        def bf16_encode(texts, side, batch=64):
+            with torch.autocast("cuda", dtype=torch.bfloat16):
+                return plain_encode(texts, side, batch)
+        genc.encode = bf16_encode
+    ens._encoders[GEMMA] = genc
+    checks["gemma_encoder"] = {"max_len": gs["max_len"], "prompts": gs["prompts"], "autocast": gs.get("autocast")}
     per_query = test[["k", "primary", "other_company"]].copy()
     tops = {"orig": {}, "masked": {}}
 

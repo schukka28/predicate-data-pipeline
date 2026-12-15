@@ -80,7 +80,10 @@ for rel in ("corpus.parquet", "queries.parquet"):
 EOF
 for m in $MODELS; do
   mkdir -p "$W/models/$m" "$W/emb/$m"
-  $GCLOUD storage cp -q -r "gs://$BUCKET/models/$m/*" "$W/models/$m/" || { echo "cannot fetch model $m"; exit 15; }
+  SRC=gs://$BUCKET/models/$m
+  # EmbeddingGemma-ft's model files sit in final/ (its embeddings manifest's `source`)
+  if $GCLOUD storage ls "$SRC/final/modules.json" >/dev/null 2>&1; then SRC=$SRC/final; fi
+  $GCLOUD storage cp -q -r "$SRC/*" "$W/models/$m/" || { echo "cannot fetch model $m"; exit 15; }
   $GCLOUD storage cp -q -r "gs://$BUCKET/embeddings/$m/*" "$W/emb/$m/" || { echo "cannot fetch embeddings $m"; exit 15; }
   [ -f "$W/emb/$m/DONE" ] || { echo "embeddings $m incomplete (no DONE)"; exit 15; }
 done

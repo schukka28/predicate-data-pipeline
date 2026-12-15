@@ -22,7 +22,8 @@ gcloud storage ls "$STAGE/wheels/requirements.txt" >/dev/null || { echo "staging
 gcloud storage ls "$APPLICANTS" >/dev/null || { echo "no applicant file at $APPLICANTS"; exit 1; }
 gcloud storage ls "gs://$BUCKET/v2/queries_masked.parquet" >/dev/null || { echo "no masked queries (mask_queries.py)"; exit 1; }
 for m in f2llm-v2-0.6b-ft splade-v2-distill-ft embeddinggemma-300m-510k-ft; do
-  gcloud storage ls "gs://$BUCKET/models/$m/" >/dev/null || { echo "no model $m"; exit 1; }
+  gcloud storage ls "gs://$BUCKET/models/$m/modules.json" >/dev/null 2>&1 || gcloud storage ls "gs://$BUCKET/models/$m/final/modules.json" >/dev/null \
+    || { echo "no model $m"; exit 1; }
   gcloud storage ls "gs://$BUCKET/embeddings/$m/DONE" >/dev/null || { echo "no complete embeddings for $m"; exit 1; }
 done
 if gcloud storage ls "$PREFIX/" >/dev/null 2>&1; then echo "run prefix $PREFIX exists; choose another RUN"; exit 1; fi
