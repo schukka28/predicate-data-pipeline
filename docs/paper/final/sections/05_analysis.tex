@@ -16,57 +16,69 @@ test query per panel and two disagreement cases, with every model's rank).}
 
 \subsection{Performance on subsets of the data}
 \label{sec:subsets}
-% Saumil (written). Numbers: analysis/results/paper/by_panel.csv and by_trait.csv (test, 4,843 queries).
-\Cref{fig:panels} breaks test \phten\ down by FDA review panel and \cref{tab:traits} by properties of the query.
-\textbf{Hard panels are hard for every model:} Orthopedic (76 for the final system), Obstetrics/Gynecology (74) and
-Physical Medicine (67) are hardest for all systems. They combine crowded product codes with near-identical commodity
-devices such as bone plates and wheelchairs (a median of 258 earlier same-code devices per Orthopedic query), where
-browsing the code finds only 13.5\% of Orthopedic predicates. \textbf{No single model wins everywhere:} EmbeddingGemma is
-the best single model in 9 of 16 panels, TF-IDF in 4, F2LLM in 3 and SPLADE in 1, and the final system beats the best
-single model in 13 panels, by up to 8.2 points (Dental); the exceptions are the three smallest panels (55--93 queries).
-Fine-tuning gains also vary by field, from +4.1 (Microbiology) to +17.6 (Neurology) for F2LLM.
-\textbf{Fusion helps most where the text gives the least away:} named predicates are found far more often than
-unnamed ones (89.0 vs.\ 63.5), but fusion gains more on unnamed ones (+6.1 over the best single model vs.\ +3.0) and in
-crowded codes (+5.5 with over 300 same-code devices vs.\ +3.2 with at most 20). \textbf{Old predicates favour the
-fine-tuned dense models:} for predicates over 10 years older than the subject, F2LLM (71.4) and EmbeddingGemma (70.2)
-far exceed TF-IDF (59.4), because those summaries are 24\% shorter and name the predicate less often (61\% vs.\ 74\%);
-standard RRF fell to 67.5 there, and the tuned fusion recovers 71.5.
+% Saumil. Masked test queries (n = 4,843). Numbers: analysis/results/paper/masked_test/by_trait_masked.csv and
+% by_panel_masked.csv, from fdasearch/emb_designs/analysis/masked_subsets.py. Subsets are defined on the original query.
+\Cref{tab:traits} breaks masked test \phten\ down by properties of the query, and \cref{fig:panels} by FDA review panel.
+\textbf{Masking removes the name shortcut and little else:} the final system loses 6.5 points on queries whose original
+text named the predicate (89.0 $\rightarrow$ 82.5) but only 1.0 on the rest (63.5 $\rightarrow$ 62.5).
+\textbf{Fusion helps most where the text gives the least away:} its gain over the best single model is largest for
+predicates that were not named (+6.8), come from another company (+6.4) or sit in crowded product codes (+4.6 with over
+300 earlier same-code devices), and it beats the best single model in 15 of 16 panels, by up to 8.8 points (Dental).
+\textbf{Old predicates favour the fine-tuned dense models:} for predicates over 10 years older than the subject,
+EmbeddingGemma (62.1) and F2LLM (60.8) far exceed TF-IDF (51.9), because those summaries are 24\% shorter and name
+the predicate less often. \textbf{Otherwise TF-IDF is the strongest single model once names are masked:} it is best in
+9 of 16 panels, EmbeddingGemma in 6 and F2LLM in 1. The dense models fall furthest behind in Orthopedic (F2LLM 54.9
+vs.\ TF-IDF 63.8), where near-identical commodity devices such as bone plates are told apart by exact specification
+words. Product-code browsing can never find the 10\% of predicates filed under a different code, and finds only
+about 14\% of Orthopedic and Radiology predicates, where a code holds hundreds of earlier devices.
 
 \begin{table}[t]
 \small
-\setlength{\tabcolsep}{2.2pt}
-\caption{Test \phten\ on query subsets. PC: product-code browsing; Gemma: fine-tuned EmbeddingGemma; Final: the
-four-model tuned fusion. Named: at least half the distinctive words of the predicate's name appear in the query.
-Code/pool: the query's product code and the number of earlier devices under it. Age: years between predicate and subject.}
+\setlength{\tabcolsep}{2.4pt}
+\caption{Masked test \phten\ on query subsets. PC: product-code browsing. Underlined: best single model. Orig.: the
+final system on the original, unmasked queries. Named: at least half the distinctive words of the predicate's name
+appear in the original query. Pool: earlier devices under the query's product code. Age: years between predicate and
+subject.}
 \label{tab:traits}
 \centering
-\begin{tabular}{@{}lrccccc@{}}
+\begin{tabular}{@{}lrcccccc|c@{}}
 \toprule
-Queries & $n$ & PC & TF-IDF & F2LLM & Gemma & Final \\
+Queries & $n$ & PC & TF-IDF & SPLADE & F2LLM & Gemma & Final & Orig. \\
 \midrule
-All & 4843 & 25.9 & 76.2 & 76.5 & 77.7 & \textbf{81.9} \\
-Named & 3496 & 28.3 & 83.4 & 84.8 & 86.0 & \textbf{89.0} \\
-Not named & 1347 & 19.7 & 57.4 & 55.2 & 56.3 & \textbf{63.5} \\
-Same code & 4365 & 28.7 & 77.9 & 78.3 & 79.4 & \textbf{83.6} \\
-Other code & 478 & 0.0 & 60.9 & 60.3 & 62.3 & \textbf{67.2} \\
-Pool $\le$20 & 822 & 74.1 & 84.5 & 85.3 & 85.4 & \textbf{88.6} \\
-Pool $>$300 & 1167 & 3.0 & 72.2 & 73.0 & 74.4 & \textbf{79.9} \\
-Age $\le$2 y & 1574 & 43.1 & 83.9 & 82.0 & 83.5 & \textbf{87.4} \\
-Age $>$10 y & 618 & 9.5 & 59.4 & 71.4 & 70.2 & \textbf{71.5} \\
+All & 4843 & 25.9 & \underline{71.7} & 68.2 & 68.7 & 70.7 & \textbf{76.9} & 81.9 \\
+Named & 3496 & 28.3 & \underline{77.9} & 74.4 & 74.4 & 76.4 & \textbf{82.5} & 89.0 \\
+Not named & 1347 & 19.7 & 55.6 & 52.0 & 54.1 & \underline{55.7} & \textbf{62.5} & 63.5 \\
+Same code & 4365 & 28.7 & \underline{73.5} & 69.9 & 70.7 & 72.7 & \textbf{79.0} & 83.6 \\
+Other code & 478 & 0.0 & \underline{54.8} & 52.7 & 50.6 & 51.9 & \textbf{58.4} & 67.2 \\
+Pool $\le$20 & 822 & 74.1 & 79.9 & 79.7 & 80.0 & \underline{80.7} & \textbf{84.5} & 88.6 \\
+Pool $>$300 & 1167 & 3.0 & \underline{68.0} & 61.7 & 61.6 & 63.7 & \textbf{72.6} & 79.9 \\
+Age $\le$2 y & 1574 & 43.1 & \underline{80.1} & 76.1 & 75.3 & 77.6 & \textbf{82.8} & 87.4 \\
+Age $>$10 y & 618 & 9.5 & 51.9 & 56.1 & 60.8 & \underline{62.1} & \textbf{64.9} & 71.5 \\
+Other company & 2604 & 20.0 & 59.9 & 56.8 & 58.1 & \underline{60.6} & \textbf{67.0} & 70.8 \\
 \bottomrule
 \end{tabular}
-
 \end{table}
 
 \begin{figure}[t]
 \centering
-\includegraphics[width=\textwidth]{figures/by_panel.pdf}
-\caption{Test \phten\ by FDA review panel, for panels with at least 50 test queries (counts in brackets), sorted by
-the final system. Darker cells score higher (colour scale clipped to 55--92), and a frame marks the best single model
-in each row. ``Untuned'' columns are the zero-shot versions of the fine-tuned models on the right. Product code:
-browsing the query's product code, newest first.}
+\includegraphics[width=0.92\textwidth]{figures/by_panel_masked.pdf}
+\caption{Masked test \phten\ for the eight review panels with the clearest differences between systems: the four
+largest, the two where fusion gains most, and the two where a dense model beats TF-IDF, sorted by the final system.
+Darker cells score higher; a frame marks the best single model in each row; the last column is the final system's
+gain over that model.}
 \label{fig:panels}
 \end{figure}
+
+\subsection{Comparing the final system and TF-IDF}
+\label{sec:compare}
+Beyond \phten, the two systems differ mostly in \emph{which} queries they solve, not in how they order the ones both
+solve. On masked test queries, the final system finds 7.6\% of primary predicates that TF-IDF misses, while TF-IDF
+finds only 2.3\% that the final system misses. When both find the predicate, its average rank is nearly the same
+(2.12 vs.\ 2.25). The final system also keeps the predicate in its top 100 more often (94.5\% vs.\ 89.3\%), so a user
+who reads further down the list misses fewer predicates. Fusion works by agreement: when all four single models find
+the predicate (54\% of queries), the final system always does; when only one does (9.5\%), it keeps 37\% of them.
+That is the remaining headroom: some single model finds the predicate for 84.3\% of queries, against 76.9\% for the
+final system.
 
 \subsection{Ablations and system comparisons}
 \towrite{not assigned}{optional, if space allows. Ablations already run: SPLADE windows vs.\ the first 512 tokens,

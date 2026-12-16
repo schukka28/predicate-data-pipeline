@@ -1,0 +1,10 @@
+panel,n,pc_recency,masked:tfidf,masked:splade,masked:f2llm,masked:gemma,masked:final4,best_single,gain_over_best
+Radiology,798,13.8,75.9,72.9,72.6,75.1,79.2,TF-IDF,3.3
+Orthopedic,638,13.5,63.8,57.8,54.9,55.3,67.6,TF-IDF,3.8
+Cardiovascular,616,26.0,76.3,73.1,73.5,75.8,81.7,TF-IDF,5.4
+"General, Plastic Surgery",573,24.3,69.5,64.0,67.0,68.4,73.6,TF-IDF,4.1
+"Gastroenterology, Urology",339,32.7,70.5,71.7,75.2,77.6,79.9,Gemma-ft,2.3
+Dental,305,17.4,64.3,61.0,60.3,60.7,73.1,TF-IDF,8.8
+Anesthesiology,150,38.0,81.3,73.3,74.7,75.3,87.3,TF-IDF,6.0
+Physical Medicine,164,20.7,57.9,55.5,60.4,62.2,64.0,Gemma-ft,1.8
+All,4843,25.9,71.7,68.2,68.7,70.7,76.9,TF-IDF,5.2
