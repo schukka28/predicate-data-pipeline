@@ -113,8 +113,13 @@ def figure(P):
     ax.text((xpos(2) + xpos(4) + 0.96) / 2, -1.28, "fine-tuned", ha="center", va="bottom", fontsize=5.9, color=INK2, style="italic")
     ax.set_xlim(-3.55, xpos(6) + 1.05); ax.set_ylim(nr + 0.35, -1.75); ax.axis("off")
     fig.subplots_adjust(left=0.005, right=0.995, top=0.995, bottom=0.005)
+    # crop to the visible elements only (the invisible axes would otherwise leave a wider left margin), equal pad
+    fig.canvas.draw(); rend = fig.canvas.get_renderer()
+    from matplotlib.transforms import Bbox
+    bb = Bbox.union([a.get_window_extent(rend) for a in ax.texts + ax.patches + ax.lines])
+    bb = bb.transformed(fig.dpi_scale_trans.inverted()).padded(0.03)
     for ext in ("pdf", "png"):
-        fig.savefig(os.path.join(FIG, f"by_panel_masked.{ext}"), dpi=220)
+        fig.savefig(os.path.join(FIG, f"by_panel_masked.{ext}"), dpi=220, bbox_inches=bb)
     plt.close(fig)
 
 
