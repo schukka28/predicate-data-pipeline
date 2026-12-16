@@ -19,18 +19,30 @@ test query per panel and two disagreement cases, with every model's rank).}
 % Saumil. Masked test queries (n = 4,843). Numbers: analysis/results/paper/masked_test/by_trait_masked.csv and
 % by_panel_masked.csv, from fdasearch/emb_designs/analysis/masked_subsets.py. Subsets are defined on the original query.
 \Cref{tab:traits} breaks masked test \phten\ down by properties of the query, and \cref{fig:panels} by FDA review panel.
-\textbf{Masking removes the name shortcut and little else:} the final system loses 6.5 points on queries whose original
-text named the predicate (89.0 $\rightarrow$ 82.5) but only 1.0 on the rest (63.5 $\rightarrow$ 62.5).
-\textbf{Fusion helps most where the text gives the least away:} its gain over the best single model is largest for
-predicates that were not named (+6.8), come from another company (+6.4) or sit in crowded product codes (+4.6 with over
-300 earlier same-code devices), and it beats the best single model in 15 of 16 panels, by up to 8.8 points (Dental).
-\textbf{Old predicates favour the fine-tuned dense models:} for predicates over 10 years older than the subject,
-EmbeddingGemma (62.1) and F2LLM (60.8) far exceed TF-IDF (51.9), because those summaries are 24\% shorter and name
-the predicate less often. \textbf{Otherwise TF-IDF is the strongest single model once names are masked:} it is best in
-9 of 16 panels, EmbeddingGemma in 6 and F2LLM in 1. The dense models fall furthest behind in Orthopedic (F2LLM 54.9
-vs.\ TF-IDF 63.8), where near-identical commodity devices such as bone plates are told apart by exact specification
-words. Product-code browsing can never find the 10\% of predicates filed under a different code, and finds only
-about 14\% of Orthopedic and Radiology predicates, where a code holds hundreds of earlier devices.
+Masking mostly removes the name shortcut: the final system loses 6.5 points on queries whose original text named the
+predicate (89.0 $\rightarrow$ 82.5) but only 1.0 on the rest (63.5 $\rightarrow$ 62.5). Named queries still score 20
+points higher, because masking only hides brand words, and a named predicate is usually the company's own earlier
+device (57\% of named predicates vs.\ 18\% of unnamed ones), described with the same wording.
+
+The age of the predicate gives the clearest split between model types. For predicates cleared within 2 years of the
+subject, TF-IDF is the best single model (80.1), since 68\% of them come from the same company and reuse its terms and
+template. For predicates over 10 years older, the fine-tuned embedders are far ahead (EmbeddingGemma 62.1 and F2LLM
+60.8 vs.\ TF-IDF 51.9). The terminology used for the same technology changes over time, and these older summaries are
+24\% shorter and mostly from other companies, so exact word overlap fails while the embedders can still match on
+meaning.
+
+Product codes explain the other large gaps. Product-code browsing works when a code holds few devices (74.1 with at
+most 20 earlier devices) but collapses in crowded codes (3.0 with over 300), and it can never find the 10\% of
+predicates filed under a different code. In crowded codes TF-IDF also beats the embedders (68.0 vs.\ 63.7), because
+near-identical devices are told apart by exact specification words. Orthopedic shows this most (TF-IDF 63.8 vs.\ F2LLM
+54.9), with many bone plates and screws that differ only in size and material. Predicates from a different product
+code are harder for every model (58.4 for the final system vs.\ 79.0), since they describe a different type of device
+and share less vocabulary with the query.
+
+Fusion gains the most where the single models disagree. Over the best single model, it adds 6.8 points on unnamed
+predicates and 6.4 on predicates from another company, against 4.6 on named ones, and it beats the best single model in
+15 of 16 panels, by up to 8.8 points in Dental. No single model wins everywhere: TF-IDF is the best single model in 9
+of 16 panels, EmbeddingGemma in 6 and F2LLM in 1.
 
 \begin{table}[t]
 \small
@@ -71,7 +83,7 @@ gain over that model.}
 
 \subsection{Comparing the final system and TF-IDF}
 \label{sec:compare}
-Beyond \phten, the two systems differ mostly in \emph{which} queries they solve, not in how they order the ones both
+Beyond \phten, the two systems differ mostly in which queries they solve, not in how they order the ones both
 solve. On masked test queries, the final system finds 7.6\% of primary predicates that TF-IDF misses, while TF-IDF
 finds only 2.3\% that the final system misses. When both find the predicate, its average rank is nearly the same
 (2.12 vs.\ 2.25). The final system also keeps the predicate in its top 100 more often (94.5\% vs.\ 89.3\%), so a user
