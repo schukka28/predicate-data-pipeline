@@ -89,8 +89,8 @@ class Design:
         self.kind = kind; dj = json.load(open(os.path.join(path, "design.json")))
         sel = selection(path) or {}; knob = sel.get("knob", {})
         kw = {}
-        if kind == "splade":
-            kw["chunk"] = knob.get("chunk", True)
+        if kind == "splade":   # the dev-selected option, else design.json's (zero-shot models), else windows
+            kw["chunk"] = knob.get("chunk", dj.get("chunk", True))
         if kind == "f2llm" and "prompt" in knob:
             kw["prompt"] = knob["prompt"]
         self.w = knob.get("w") if kind == "nomic_li" else None
