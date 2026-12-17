@@ -40,8 +40,14 @@ number in the report to the script and result file it comes from, and lists the 
 ## Data and models
 
 - [`data/v2/`](data/README.md): the dataset and its train / dev / test splits (corpus, queries, masked queries, hard negatives).
-- [`models/`](models/README.md): the fine-tuned models' configurations, tokenizers and training settings; the weights
-  (4.9 GB) and saved embeddings (7.1 GB) download from the team bucket with `bash models/download.sh weights|embeddings`.
+- [`models/`](models/README.md): the fine-tuned models' configurations, tokenizers and training settings. The complete
+  models, weights included, are on Hugging Face:
+  [SPLADE-ft](https://huggingface.co/schukka271/splade-v2-distill-ft),
+  [F2LLM-ft](https://huggingface.co/schukka271/f2llm-v2-0.6b-ft),
+  [EmbeddingGemma-ft](https://huggingface.co/schukka271/embeddinggemma-300m-510k-ft),
+  [bge-base-ft](https://huggingface.co/schukka271/bge-base-primary-1ep) and
+  [nomic-LI-ft](https://huggingface.co/schukka271/nomic-li-ft). The saved embeddings (7.1 GB) download from the team
+  bucket with `bash models/download.sh embeddings`.
 
 Python dependencies for the training and evaluation code are pinned in
 [`fdasearch/emb_designs/requirements.txt`](fdasearch/emb_designs/requirements.txt).
