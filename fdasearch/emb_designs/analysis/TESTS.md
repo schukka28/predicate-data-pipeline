@@ -208,6 +208,36 @@ Reproduce: `python error_analysis.py ranks --data V2 --emb EMB --models MODELS -
 EmbeddingGemma) without re-running step 1: save a CSV with columns `k, rank` for the same masked dev queries and pass
 `--extra gemma=that.csv --b gemma`.
 
+### 4b. Adding Keyvan's fine-tuned EmbeddingGemma (2026-12-14)
+
+**Model.** EmbeddingGemma-300m fine-tuned by Keyvan on v2 train (PR #8 notebook: TF-IDF hard negatives, 1,024 tokens),
+`gs://coms4705-510k-data-515500/models/embeddinggemma-300m-510k-ft/final/`. Scored with [`gemma_ranks.py`](../gemma_ranks.py)
+on the masked dev queries, same rules as every other method. Corpus vectors: Keyvan's precomputed
+`embeddings/embeddinggemma-300m-510k-ft/` corpus vectors (CPU encoding would take 6-8 h; Apple MPS crashes), checked first:
+same 49,238 K-numbers in the same order, and our own encoding of 24 random documents and 16 masked queries matched at
+cosine >= 0.9999. Queries were encoded locally.
+
+Masked dev, primary predicate:
+
+| | Hit@1 | Hit@5 | Hit@10 |
+|---|---|---|---|
+| Gemma-ft, all with a primary (2,403) | 35.2 | 61.7 | 71.7 |
+| Gemma-ft, predicate from another company (1,332) | 23.6 | 49.2 | 62.8 |
+
+For comparison (masked dev Hit@10, test 2b / test 4): all queries TF-IDF 72.5, F2LLM 70.3, SPLADE 70.0, ensemble 77.6;
+predicate from another company TF-IDF 62.5, F2LLM 61.2, SPLADE 59.7, ensemble 68.5. Any cited Hit@10 (all dev): Gemma 78.7.
+
+**Buckets** ([`results/errors_dev_masked/buckets_gemma.md`](results/errors_dev_masked/buckets_gemma.md)), predicate from another company:
+TF-IDF vs Gemma: both hit 51.6%, only TF-IDF 10.9%, only Gemma 11.2%, both miss 26.4%.
+F2LLM vs Gemma: both hit 53.0%, only F2LLM 8.3%, only Gemma 9.8%, both miss 29.0%.
+
+**Finding.** Gemma is the best single embedding model on masked dev, but only by 1.4 points over F2LLM, and it is level with
+TF-IDF (71.7 vs 72.5 overall, 62.8 vs 62.5 for predicates from another company). Like F2LLM, it finds a different ~10% of
+primaries than TF-IDF: it wins where the wording differs or the predicate sits under another product code, and loses where
+the subject copies the predicate's indications word for word. It also wins on about 10% of queries that F2LLM misses, so it
+may add to the ensemble; that needs a fusion run on dev (not done). Keyvan's reported 87 / 83.9 Hit@10 are any-cited-predicate
+numbers on unmasked queries (and 83.9 is on test), so they are not comparable to these.
+
 ## 5. Final results table on masked queries, dev and test (2026-12-15)
 
 **Question.** The final paper's results table (every system, original queries) was scored with names in the query.
