@@ -15,9 +15,13 @@ Each table names its source file. Files under [`results/`](results/) were regene
 |---|---|
 | TF-IDF, the strongest earlier single system | 76.2% |
 | Best earlier system, TF-IDF + Gemini | 76.8% |
-| F2LLM-v2-0.6B fine-tuned, our best single model | 76.5% |
+| F2LLM-v2-0.6B fine-tuned | 76.5% |
+| EmbeddingGemma-300M fine-tuned (team model, PR #8), the best single model | 77.7% |
 | RRF ensemble of TF-IDF + fine-tuned F2LLM + fine-tuned SPLADE | 80.5% |
-| Same ensemble with fusion tuned on dev (k = 10, weights 1.1 / 1 / 0.6) | **81.4%** |
+| Same ensemble with fusion tuned on dev (k = 10, weights 1.1 / 1 / 0.6) | 81.4% |
+| **Final system:** EmbeddingGemma added as a fourth member, fusion re-tuned on dev (Section 5b) | **81.9%** |
+
+The final report's LaTeX is in [`docs/paper/final/`](../../../docs/paper/final/).
 
 Every choice was made on dev (2024 subjects), and test (2025 to Oct 2026) was scored once, after each choice.
 
@@ -244,6 +248,43 @@ It picked the best mean over each setting and its neighbouring weights (a 3×3 n
 
 `ensemble.py --fusion tuned` uses these settings. The default remains plain fusion, so earlier numbers still reproduce.
 
+## 5b. Final system: adding the fine-tuned EmbeddingGemma
+
+The team's fine-tuned EmbeddingGemma-300M (`embeddings/embeddinggemma-300m-510k-ft/`, `full-1024` preset) became the best
+single model after the three-member ensemble had been chosen. Scored with `evallib.py` from its saved vectors, it gets
+78.3 dev and 77.7 test pH@10, 95% CI [76.5, 78.9]. We tested it as a fourth member, on dev only.
+
+| Step (dev only) | Dev pH@10 |
+|---|---|
+| Standard RRF (k = 60), TF-IDF + F2LLM + SPLADE + Gemma (`results/paper/combos_gemma.csv`) | 81.86 |
+| Tuned 3-member fusion (Section 5) | 82.73 |
+| Tuned 4-member fusion, coarse grid (k ≤ 60, weights 0.4–1.6): pick at the grid edge, 83.27 | – |
+| **Tuned 4-member fusion, wide grid** (k ∈ {2,3,5,7,10,15} × weights 0.4–2.8, 13,182 settings): k = 10, weights TF-IDF 2.8, Gemma 2.0, SPLADE 1.8, F2LLM 1.0 | **83.48** |
+
+The wide-grid pick beat the tuned three-member fusion on dev, so it became the final system and was then scored once
+on test (`results/paper/final_fusion.json`):
+
+| | Dev pH@10 | Test pH@10 [95% CI] | Test R@10 | Test H@1 | Test MRR |
+|---|---|---|---|---|---|
+| Plain RRF, 3 members | 80.82 | 80.51 [79.4, 81.6] | 73.98 | 52.28 | 64.12 |
+| Tuned, 3 members | 82.73 | 81.35 [80.3, 82.4] | 75.02 | 53.18 | 64.97 |
+| **Tuned, 4 members (final)** | **83.48** | **81.93 [80.9, 83.0]** | **75.44** | 53.05 | **65.14** |
+
+On test, the final system's paired bootstrap gains are:
+- over the tuned three-member fusion: +0.58 points pH@10, 95% CI [0.10, 1.03];
+- over plain RRF: +1.42 points, 95% CI [0.85, 2.00].
+
+The surface near the optimum is flat: every setting near the top is within about 0.2 points on dev. Only the weight
+ratios matter, so the pick is the same as TF-IDF 1.4, Gemma 1.0, SPLADE 0.9, F2LLM 0.5. F2LLM ends with the lowest
+weight, being largely redundant with EmbeddingGemma.
+
+Per-panel and query-trait results for every system, including the zero-shot models and product-code browsing:
+- `results/paper/by_panel.csv` is Figure 3 of the report;
+- `results/paper/by_trait.csv` is Table 2;
+- `results/paper/per_query_ranks.csv` holds the per-query ranks behind both.
+
+Product-code browsing reproduces 26.8 on dev and scores 25.9 on test.
+
 ## 6. Error analysis
 
 The error analysis covers the test split: the 4,843 queries with a primary predicate. The ensemble is TF-IDF + F2LLM + SPLADE with plain RRF unless marked tuned. Every table is generated in [`results/tables.md`](results/tables.md), and every query is in [`results/per_query_test.csv`](results/per_query_test.csv), with each model's rank and the traits below.
@@ -388,6 +429,10 @@ python ensemble.py search --data V2_DIR --emb EMB_DIR --models MODELS_DIR --fusi
 | Corpus and query embeddings | `vm/launch_embed.sh` | `embeddings/<model>/` in the bucket |
 | Subset table, per-query ranks, error-analysis tables, examples | `python analysis/run_analysis.py --data V2 --emb EMB --tfidf-cache tfidf.pkl --work WORK --out analysis/results` | `results/combos.csv`, `per_query_test.csv`, `tables.md`, `examples.txt` |
 | Fusion tuning | `python tune_fusion.py --data V2 --emb EMB --tfidf-cache tfidf.pkl --out WORK` (reuses `run_analysis.py`'s top-100 lists in WORK) | `fusion_tuning.json` |
+| Gemma, product-code browsing, subsets with Gemma, per-panel and per-query tables | `python analysis/paper_analysis.py --data V2 --emb EMB --tfidf-cache tfidf.pkl --work WORK --bucket-ranks RANKS --out analysis/results/paper` (RANKS: the four `*.test.json` rank files named in its docstring) | `results/paper/` |
+| Four-member fusion, chosen on dev | `python tune_fusion.py --members tfidf,f2llm,splade,gemma --ks 2,3,5,7,10,15 --weights 0.4:2.8:0.2 --dev-only --out WORK` | `results/paper/fusion_tuning_gemma_dev.json` |
+| Final system, scored once on test | `python analysis/final_fusion.py --data V2 --work WORK --out analysis/results/paper` | `results/paper/final_fusion.json` |
+| Paper figures 2 and 3 | `python docs/paper/final/figures/make_figures.py` | `docs/paper/final/figures/*.pdf` |
 | Ensemble dev and test numbers | `python ensemble.py eval --data V2 --emb EMB [--fusion tuned]` | printed |
 | Tests | `INF=… FIX=… FIX_EMB=… python tests/test_ensemble.py` | `ALL ENSEMBLE TESTS PASSED` |
 
@@ -401,4 +446,6 @@ python ensemble.py search --data V2_DIR --emb EMB_DIR --models MODELS_DIR --fusi
 - `tables.md`: every error-analysis table.
 - `examples.txt`: the worked examples.
 - `fusion_tuning.json`: the grid settings, the pick, and dev and test metrics with the paired bootstrap.
+- `run_20261205-174958_metrics.csv`: the first training run's metrics (SPLADE and nomic-LI zero-shot, every epoch and option, fine-tuned, and the first ensemble), copied from `results/emb_designs/` in the bucket.
+- `paper/`: the numbers added for the final report (Section 5b).
 - `run_20261207-170325_metrics.csv` and `run_20261207-170325_selection_ensemble.json`: the F2LLM run's metrics for every model and subset, with CIs, and its dev subset selection, copied from `results/emb_designs_20261207-170325/` in the bucket.

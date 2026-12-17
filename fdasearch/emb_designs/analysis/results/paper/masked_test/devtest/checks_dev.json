@@ -1,0 +1,57 @@
+{
+ "masked_file_orig_matches_queries_parquet": 1.0,
+ "n_test": 2445,
+ "n_test_with_primary": 2403,
+ "share_of_queries_changed_by_masking": 1.0,
+ "masking_recomputed_agreement": 1.0,
+ "median_share_of_words_masked": 0.0330188679245283,
+ "other_company": {
+  "different": 1332,
+  "same": 1071,
+  "of_which_unknown_applicant": 0
+ },
+ "gemma_encoder": {
+  "max_len": 1024,
+  "prompts": {
+   "query": "task: search result | query: ",
+   "doc": "title: none | text: "
+  },
+  "autocast": "bfloat16"
+ },
+ "encoder_parity_min_cosine": {
+  "f2llm": 0.9997836351394653,
+  "splade": 0.9999303221702576,
+  "gemma": 0.9999372959136963
+ },
+ "orig_gate": {
+  "tfidf": {
+   "got": 0.7607,
+   "expected": 0.7607
+  },
+  "f2llm": {
+   "got": 0.772,
+   "expected": 0.772
+  },
+  "splade": {
+   "got": 0.7678,
+   "expected": 0.7678
+  },
+  "gemma": {
+   "got": 0.7832,
+   "expected": 0.7832
+  },
+  "plain3": {
+   "got": 0.8082,
+   "expected": 0.8082
+  },
+  "tuned3": {
+   "got": 0.8273,
+   "expected": 0.8273
+  },
+  "final4": {
+   "got": 0.8348,
+   "expected": 0.8348
+  }
+ },
+ "gemma_saved_masked_vs_fresh_min_cosine": 0.9999512434005737
+}

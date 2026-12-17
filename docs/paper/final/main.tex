@@ -1,0 +1,155 @@
+% =====================================================================================================
+% COMS 4705 final report, built on the course template (NeurIPS 2019 style, adapted from CS224N).
+%
+% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Hide all instructions AND the blue "to write" placeholders for submission: uncomment \showinstructionsfalse below.
+%
+% Who writes what: each section file in sections/ names its owner. Saumil's parts are written; everyone else's parts
+% are blue placeholders (\towrite) that keep the text they already drafted in the shared outline.
+% Deviations from the template (both needed by the content, neither changes the look):
+%   * \bibliographystyle{unsrtnat} instead of unsrt, so that \citet ("Smith et al. [3]") works with natbib;
+%   * extra packages after the template's list: amsmath, tikz (Figure 1), cleveref.
+% =====================================================================================================
+\documentclass{article}
+
+\PassOptionsToPackage{numbers}{natbib}
+\usepackage[final]{neurips_2019}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{xparse}
+
+% ---- added for this report
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc,patterns}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{equation}{Eq.}{Eqs.}
+\definecolor{pInk}{HTML}{191919}   \definecolor{pInk2}{HTML}{666666}
+\definecolor{pGrid}{HTML}{E7E7E7}  \definecolor{pGone}{HTML}{D9D9D9}
+\definecolor{pKept}{HTML}{0E3D7E}  \definecolor{pCand}{HTML}{9DC8F7}
+\definecolor{pFlow}{HTML}{E4EEFB}  \definecolor{pTile}{HTML}{E9F0FA}
+\definecolor{pTrain}{HTML}{257DE0} \definecolor{pDev}{HTML}{F47230} \definecolor{pTest}{HTML}{00B894}
+\definecolor{pOK}{HTML}{006C10}    \definecolor{pOKbg}{HTML}{EEF6EF}
+\newcommand{\phten}{pH@10}   % primary Hit@10, the headline metric
+
+\newif\ifshowinstructions
+\showinstructionstrue
+% HIDE INSTRUCTIONS: uncomment the next line before compiling your submission.
+% \showinstructionsfalse
+
+\newcommand{\note}[1]{\ifshowinstructions#1\fi}
+\NewDocumentEnvironment{instructions}{+b}
+  {\ifshowinstructions #1\par\fi}
+  {}
+% A part a teammate still has to write: shown in blue, hidden together with the instructions.
+\newcommand{\towrite}[2]{\note{\textcolor{blue}{[\textbf{To write -- #1:} #2]}}}
+
+\NewDocumentCommand{\projecttitle}{m m m O{} O{}}{%
+  \title{%
+    #1\\[0.7em]
+    {\normalsize\normalfont
+      Columbia COMS 4705 Final Project
+    }\\[0.8em]
+    \parbox{0.95\textwidth}{%
+      \normalfont\small\centering
+
+      \textbf{Keywords:} \textit{#2}
+      \par\vspace{0.4em}
+
+      \textbf{TA Mentor:} #3%
+
+      \if\relax\detokenize{#4}\relax\else
+        \par\vspace{0.4em}
+        \textbf{External Collaborators:} #4%
+      \fi
+
+      \if\relax\detokenize{#5}\relax\else
+        \par\vspace{0.4em}
+        \textbf{Sharing Project:} #5%
+      \fi
+      \par
+    }%
+  }%
+}
+
+%%%%%%
+
+\projecttitle
+  {Retrieving 510(k) Predicate Devices with Fine-Tuned Text Embeddings}
+  {dense retrieval, contrastive fine-tuning, rank fusion, FDA 510(k) regulatory documents}
+  {\textcolor{blue}{[TA mentor's name]}} % The TA who graded your proposal.
+  [] % Optional: collaborators at Columbia who are not COMS 4705 students. Leave empty if not applicable.
+  [] % Optional: another class with which you are sharing this project. Leave empty if not applicable.
+
+% Departments: please check each line.
+\author{
+  Julianna Lamm \\
+  Department of Computer Science \\
+  Columbia University \\
+  \texttt{jl7738@columbia.edu}
+  \And
+  Saumil Harsha Chukka \\
+  Department of Computer Science \\
+  Columbia University \\
+  \texttt{shc2181@columbia.edu}
+  \And
+  Keyvan Azami Gharehtapeh \\
+  Department of Computer Science \\
+  Columbia University \\
+  \texttt{kag2236@columbia.edu}
+}
+
+
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+  \note{An abstract should concisely (less than 300 words) motivate the problem, describe why it is difficult and existing approaches fail, describe your contribution, and highlight your main finding(s).}
+  \towrite{not assigned}{abstract. Headline numbers (test): final system 81.9 \phten; best single fine-tuned model
+  (EmbeddingGemma) 77.7; TF-IDF 76.2; browsing by product code 25.9.}
+\end{abstract}
+
+
+% The template's general instructions (about this document, submission, code, grading, technical writing) were
+% removed to save space; the per-section instructions remain and hide with \showinstructionsfalse.
+
+
+\input{sections/01_introduction}
+\input{sections/02_related_works}
+\input{sections/03_approach}
+\input{sections/04_experiments}
+\input{sections/05_analysis}
+\input{sections/06_conclusion}
+
+\newpage
+
+\paragraph{Team contributions}
+\note{This paragraph should precede references and does \textbf{not} counts towards the page limit. Here, write a brief summary of what each team member did for the project (about 1 or 2 sentences per person).  We will read these descriptions. For almost all teams, it will have no effect (i.e. team members all receive same grade), but for teams with considerably unequal contribution, we may investigate and/or give different grades to team members.}
+
+\textbf{Saumil Harsha Chukka} built the original predx data pipeline (openFDA metadata, PDF retrieval, text
+extraction with OCR, section and predicate parsing, leakage masking, chronological splits and audit). He designed,
+trained and evaluated the SPLADE, nomic-LI and F2LLM retrievers on GCP, built the embedding and ensemble inference code
+and the dev-tuned rank fusion (including adding EmbeddingGemma), and wrote the related work, data, fusion and
+subset-analysis parts of this report.
+% NOTE: the v2 build used in every experiment was produced with the fdasearch implementation committed by Keyvan;
+% agree as a team how to credit the pipeline across the three lines.
+
+\textbf{Julianna Lamm} \towrite{Julianna}{1--2 sentences.}
+
+\textbf{Keyvan Azami Gharehtapeh} \towrite{Keyvan}{1--2 sentences.}
+
+\bibliographystyle{unsrtnat}
+\IfFileExists{references.bib}{\bibliography{references}}{}
+
+\end{document}

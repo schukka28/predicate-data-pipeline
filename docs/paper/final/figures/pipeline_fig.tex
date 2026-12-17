@@ -1,0 +1,149 @@
+\begin{figure}[t]
+\centering
+{\hyphenpenalty=10000 \exhyphenpenalty=10000
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[x=1cm, y=1cm,
+  font=\fontsize{6.4}{7.5}\selectfont\sffamily, text=pInk,
+  every node/.style={inner sep=0pt, outer sep=0pt},
+  ttl/.style={anchor=west, font=\fontsize{7.6}{8.5}\selectfont\sffamily\bfseries},
+  dsc/.style={anchor=north west, text width=3.15cm, text=pInk2},
+  note/.style={anchor=north west, text width=5.6cm, text=pInk2},
+  cnt/.style={font=\fontsize{7.4}{8}\selectfont\sffamily\bfseries},
+  chk/.style={anchor=west, text width=5.5cm},
+  ik/.style={line width=0.7pt, line cap=round, line join=round, draw=pKept}
+]
+\newcommand{\sw}[1]{\textcolor{#1}{\rule{0.15cm}{0.15cm}}}
+% ---------- geometry ----------
+\pgfmathsetmacro{\xo}{4.35}   % bar origin
+\pgfmathsetmacro{\bw}{5.6}    % bar width (full scale)
+\pgfmathsetmacro{\pitch}{1.42}
+\def\SC{49972}                 % common scale for stages 2--6 (48,521 + 430 + 1,021)
+% a segment of row #1 (1..7) from count #2 to #3 at scale #4, with fill #5
+\newcommand{\seg}[5]{\pgfmathsetmacro{\yt}{-(#1-1)*\pitch}%
+  \pgfmathsetmacro{\sa}{\xo+\bw*(\the\numexpr(10000*#2/#4)\relax/10000)}\pgfmathsetmacro{\sb}{\xo+\bw*(\the\numexpr(10000*#3/#4)\relax/10000)}%
+  \path[#5, draw=white, line width=0.5pt] (\sa,\yt-0.10) rectangle (\sb,\yt-0.50);}
+% a flow ribbon from row #1 (width #2 at scale #3) to row #1+1 (width #4 at scale #5)
+\newcommand{\rib}[5]{\pgfmathsetmacro{\yt}{-(#1-1)*\pitch}\pgfmathsetmacro{\yn}{-#1*\pitch}%
+  \pgfmathsetmacro{\wa}{\xo+\bw*(\the\numexpr(10000*#2/#3)\relax/10000)}\pgfmathsetmacro{\wb}{\xo+\bw*(\the\numexpr(10000*#4/#5)\relax/10000)}%
+  \path[fill=pFlow] (\xo,\yt-0.50) -- (\wa,\yt-0.50) -- (\wb,\yn-0.10) -- (\xo,\yn-0.10) -- cycle;}
+
+% ---------- phase bands (collect / extract / build), as in PRISMA and CONSORT ----------
+\newcommand{\phase}[3]{% first row, last row, label
+  \pgfmathsetmacro{\ya}{-(#1-1)*\pitch+0.04}\pgfmathsetmacro{\yb}{-(#2-1)*\pitch-1.18}%
+  \path[fill=pKept!14, rounded corners=2pt] (-0.62,\ya) rectangle (-0.34,\yb);
+  \node[rotate=90, text=pKept, font=\fontsize{5.8}{6}\selectfont\sffamily\bfseries] at (-0.48,{(\ya+\yb)/2}) {#3};}
+\phase{1}{2}{COLLECT}\phase{3}{5}{EXTRACT TEXT AND LABELS}\phase{6}{7}{BUILD SPLITS}
+
+% ---------- header ----------
+\node[anchor=west, text=pInk2, font=\fontsize{6.4}{7}\selectfont\sffamily\bfseries] at (0,0.46) {STAGE};
+\node[anchor=west, text=pInk2, font=\fontsize{6.4}{7}\selectfont\sffamily\bfseries] at (\xo,0.46)
+  {DEVICES \ \ {\fontseries{m}\selectfont (bar width $\propto$ count)}};
+\node[anchor=west, text=pOK, font=\fontsize{6.4}{7}\selectfont\sffamily\bfseries] at (10.25,0.46) {CHECKS WE RAN};
+\draw[pGrid, line width=0.5pt] (-0.62,0.27) -- (16.4,0.27);
+
+% ---------- flow ribbons (behind everything) ----------
+\rib{1}{48951}{176683}{48951}{\SC}
+\rib{2}{49542}{\SC}{49238}{\SC}
+\rib{3}{49238}{\SC}{49238}{\SC}
+\rib{4}{49238}{\SC}{49238}{\SC}
+\rib{5}{33204}{\SC}{33204}{\SC}
+\rib{6}{33204}{\SC}{33204}{33204}
+% rescale tags
+\node[font=\fontsize{5.4}{6}\selectfont\sffamily\itshape, text=pInk2, anchor=west] at (\xo+0.06,-1.08) {rescaled $\times$3.5};
+\node[font=\fontsize{5.4}{6}\selectfont\sffamily\itshape, text=pInk2, anchor=west] at (\xo+0.06,-8.40) {rescaled $\times$1.5};
+
+% ---------- bars ----------
+% 1 metadata (scale 176,683)
+\seg{1}{0}{48951}{176683}{fill=pKept}\seg{1}{48951}{176683}{176683}{fill=pGone}
+% 2 fetch
+\seg{2}{0}{48521}{\SC}{fill=pKept}\seg{2}{48521}{48951}{\SC}{fill=pGone}
+\seg{2}{48951}{49972}{\SC}{pattern=north east lines, pattern color=pKept}
+% 3 text
+\seg{3}{0}{49238}{\SC}{fill=pKept}\seg{3}{49238}{49542}{\SC}{fill=pGone}
+% 4 sections
+\seg{4}{0}{38816}{\SC}{fill=pKept}\seg{4}{38816}{47965}{\SC}{fill=pKept!58!white}\seg{4}{47965}{49238}{\SC}{fill=pKept!28!white}
+% 5 labels
+\seg{5}{0}{33204}{\SC}{fill=pKept}\seg{5}{33204}{44280}{\SC}{fill=pCand}\seg{5}{44280}{48408}{\SC}{fill=pCand}\seg{5}{48408}{49238}{\SC}{fill=pCand}
+% 6 mask
+\seg{6}{0}{33204}{\SC}{fill=pKept}
+% 7 split (scale 33,204)
+\seg{7}{0}{25847}{33204}{fill=pTrain}\seg{7}{25847}{28292}{33204}{fill=pDev}\seg{7}{28292}{33204}{33204}{fill=pTest}
+
+% ---------- row labels, icons, notes, checks ----------
+\newcommand{\rowhead}[4]{% row, icon-macro, title, description
+  \pgfmathsetmacro{\yc}{-(#1-1)*\pitch-0.57}%
+  \path[fill=pTile] (0.04,\yc-0.34) rectangle ++(0.68,0.68);
+  \begin{scope}[shift={(0.38,\yc)}] #2 \end{scope}
+  \node[circle, fill=pKept, text=white, minimum size=0.27cm, font=\fontsize{5.6}{6}\selectfont\sffamily\bfseries] at (0.04,\yc+0.34) {#1};
+  \node[ttl] at (0.92,\yc+0.27) {#3};
+  \node[dsc] at (0.92,\yc+0.12) {#4};}
+\newcommand{\chkrow}[2]{% row, text
+  \pgfmathsetmacro{\yt}{-(#1-1)*\pitch}%
+  \path[fill=pOKbg, rounded corners=2pt] (10.25,\yt+0.04) rectangle (16.4,\yt-1.18);
+  \draw[pOK, line width=0.9pt, line cap=round, line join=round] (10.37,\yt-0.58)--(10.45,\yt-0.67)--(10.60,\yt-0.47);
+  \node[chk] at (10.75,\yt-0.57) {#2};}
+\newcommand{\rownote}[2]{\pgfmathsetmacro{\yt}{-(#1-1)*\pitch}\node[note] at (\xo,\yt-0.57) {#2};}
+
+% icons
+\def\icoDB{\draw[ik] (0,0.16) ellipse (0.19 and 0.07); \draw[ik] (-0.19,0.16)--(-0.19,-0.16) arc (180:360:0.19 and 0.07)--(0.19,0.16); \draw[ik] (-0.19,0) arc (180:360:0.19 and 0.07);}
+\def\icoPDF{\draw[ik] (-0.15,-0.21)--(-0.15,0.21)--(0.05,0.21)--(0.15,0.11)--(0.15,-0.21)--cycle; \draw[ik] (0.05,0.21)--(0.05,0.11)--(0.15,0.11); \node[font=\fontsize{3.6}{4}\selectfont\sffamily\bfseries, text=pKept] at (0,-0.07) {PDF}; \draw[ik, line width=0.6pt] (-0.07,-0.15)--(0.07,-0.15);}
+\def\icoText{\node[font=\fontsize{10}{10}\selectfont\sffamily\bfseries, text=pKept] at (0,0.01) {Aa};}
+\def\icoSec{\node[font=\fontsize{12}{12}\selectfont\bfseries, text=pKept] at (0,0) {\textsection};}
+\def\icoLink{\draw[ik] (-0.17,0)--(0.15,0.13); \draw[ik] (-0.17,0)--(0.15,-0.13); \fill[pKept] (-0.17,0) circle (0.065); \draw[ik, fill=white] (0.15,0.13) circle (0.055); \draw[ik, fill=white] (0.15,-0.13) circle (0.055);}
+\def\icoMask{\draw[ik, line width=0.6pt] (-0.2,0.15)--(0.2,0.15); \draw[pInk, line width=3.2pt, line cap=butt] (-0.2,0)--(0.1,0); \draw[ik, line width=0.6pt] (0.14,0)--(0.2,0); \draw[ik, line width=0.6pt] (-0.2,-0.15)--(0.12,-0.15);}
+\def\icoSplit{\draw[pTrain, line width=3pt, line cap=butt] (-0.22,0)--(0.05,0); \draw[pDev, line width=3pt, line cap=butt] (0.05,0)--(0.12,0); \draw[pTest, line width=3pt, line cap=butt] (0.12,0)--(0.22,0); \draw[ik, line width=0.6pt] (0.05,-0.12)--(0.05,0.12); \draw[ik, line width=0.6pt] (0.12,-0.12)--(0.12,0.12);}
+
+\rowhead{1}{\icoDB}{Metadata}{openFDA export (2026-11-18); keep K-number decisions from 2010 with a Summary}
+\rowhead{2}{\icoPDF}{Fetch}{Download summary PDFs; closure fetch of cited predicates}
+\rowhead{3}{\icoText}{Text}{PDF text; OCR for scans (934 files); drop duplicates and near-empty files}
+\rowhead{4}{\icoSec}{Sections}{Regex for \emph{Indications for Use} and \emph{Device Description}}
+\rowhead{5}{\icoLink}{Labels}{Cited K-numbers become predicates; a query has $\ge$1 usable predicate}
+\rowhead{6}{\icoMask}{Mask}{Mask K-numbers; drop predicate and substantial-equivalence sentences}
+\rowhead{7}{\icoSplit}{Split}{By the subject's decision date}
+
+% bar labels
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-0.30) {48,951};
+\node[anchor=west] at (\xo+0.277*\bw+0.1,-0.30) {\textbf{$-$127,732} \ of 176,683 records};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-1.72) {48,521};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-3.14) {49,238};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-4.56) {38,816};
+\node[cnt, anchor=west] at (\xo+0.78*\bw+0.07,-4.56) {9,149};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-5.98) {33,204 queries};
+\node[cnt, anchor=west] at (\xo+0.664*\bw+0.07,-5.98) {11,076};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-7.40) {33,204 queries};
+\node[cnt, text=white, anchor=west] at (\xo+0.07,-8.82) {25,847};
+\node[cnt, anchor=south, font=\fontsize{6.6}{7}\selectfont\sffamily\bfseries] at (\xo+0.815*\bw,-8.575) {2,445};
+\node[cnt, anchor=west] at (\xo+0.865*\bw,-8.82) {4,912};
+
+% notes under bars
+\node[note, text width=4.0cm] at (\xo+0.277*\bw+0.1,-0.57) {no summary on record: 82,392\\ cleared before 2010: 45,340};
+\rownote{2}{$-$430 no PDF retrieved \ \textperiodcentered\ \ $+$1,021 closure fetch (hatched)}
+\rownote{3}{48,521 $+$ 1,021 $-$ 84 duplicates $-$ 217 under 200 characters $-$ 3 not in the metadata}
+\rownote{4}{Found: Indications for Use 96.8\%, Description 79.5\%. \sw{pKept!58!white} one of the two (18.6\%); \sw{pKept!28!white} neither (1,273): the summary body is used}
+\rownote{5}{\sw{pCand} candidates only: 11,076 cite no usable predicate, 4,128 cite nothing, 830 predate 2010. Queries hold 62,795 predicate pairs}
+\rownote{6}{47\% of test queries lose a sentence; the gold device name still appears in 24\%}
+\rownote{7}{\textcolor{pTrain}{\rule{0.16cm}{0.16cm}} train 2010--23 \ \textcolor{pDev}{\rule{0.16cm}{0.16cm}} dev 2024 \ \textcolor{pTest}{\rule{0.16cm}{0.16cm}} test 2025--Oct 2026. With a primary predicate: 22,633 / 2,403 / 4,843}
+
+% checks
+\chkrow{1}{Total equals the export's own record count; export date pinned.}
+\chkrow{2}{Every queued K-number accounted for: 48,521 $+$ 430 $=$ 48,951.}
+\chkrow{3}{7 hand-verified PDFs (3 digital, 4 scanned 1990s): primary predicate right on 7/7. OCR share by era: 18.9\% before 2010, 2.0\% for 2010--23, 0\% since.}
+\chkrow{4}{Second parser (\texttt{predx}) picks the same primary predicate on 95.9\% of 2,822 sampled documents.}
+\chkrow{5}{Hand check of 20 dev summaries: primary 11/12, precision 0.37, recall 0.94 (12 random). LLM re-read of 100 summaries: precision 0.70, recall 0.93.}
+\chkrow{6}{Re-scan of the final text: a K-number left in 2 of 33,204 queries; predicate wording in 0.6\%.}
+\chkrow{7}{Windows disjoint; all 62,795 predicates precede their subject; no query cites itself.}
+
+% legend
+\begin{scope}[shift={(0,-9.95)}, font=\fontsize{6}{7}\selectfont\sffamily]
+\path[fill=pKept] (0,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (0.38,0.08) {kept};
+\path[fill=pGone] (1.35,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (1.73,0.08) {removed};
+\path[fill=pCand] (3.2,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (3.58,0.08) {candidate only, not a query};
+\path[pattern=north east lines, pattern color=pKept] (6.65,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (7.03,0.08) {added by closure fetch};
+\path[fill=pTrain] (9.55,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (9.93,0.08) {train};
+\path[fill=pDev] (10.8,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (11.18,0.08) {dev};
+\path[fill=pTest] (12.1,0) rectangle ++(0.3,0.16); \node[anchor=west, text=pInk2] at (12.48,0.08) {test};
+\end{scope}
+\end{tikzpicture}}}
+\caption{From 176,683 clearances to 33,204 queries in three date-based splits. Bar width is the number of devices (stages 2--6 share one scale; stages 1 and 7 are rescaled, as the ribbons show), gray is what a stage removed, and the parts of each bar sum to the stage total. Green boxes list the checks we ran at each stage.}
+\label{fig:pipeline}
+\end{figure}

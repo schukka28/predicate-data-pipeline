@@ -1,0 +1,85 @@
+% =====================================================================================================
+% Analysis -- owners: Keyvan (selected examples), Julianna (error analysis), Saumil (performance on subsets: written),
+%             ablations / system comparison (not assigned).
+% =====================================================================================================
+\section{Analysis}
+\label{sec:analysis}
+\note{Your report should include qualitative evaluation: try to understand your system (when it succeeds and when it fails) by inspecting key characteristics or outputs of your model -- e.g. commenting on selected examples, error analysis, measuring the performance metric for certain subsets of the data, ablation studies, comparing the behaviours of two systems beyond the metric, visualizations.}
+
+\subsection{Selected examples}
+\towrite{Keyvan}{commented examples. Material: \texttt{fdasearch/emb\_designs/analysis/results/examples.txt} (one random
+test query per panel and two disagreement cases, with every model's rank).}
+
+\subsection{Error analysis}
+\towrite{Julianna}{error analysis. Material: \texttt{fdasearch/emb\_designs/analysis/TESTS.md} (section 4) and
+\texttt{results/errors\_dev\_masked/}.}
+
+\subsection{Performance on subsets of the data}
+\label{sec:subsets}
+% Saumil. Masked test queries (n = 4,843). Numbers: analysis/results/paper/masked_test/by_trait_masked.csv and
+% by_panel_masked.csv, from fdasearch/emb_designs/analysis/masked_subsets.py. Subsets are defined on the original query.
+\Cref{tab:traits} breaks masked test \phten\ down by query type and \cref{fig:panels} by review panel. Masking mostly
+removes the name shortcut: the final system drops 6.5 points on queries that named their predicate but only 1.0 on the
+rest. Named predicates are usually the company's own earlier device (57\% vs.\ 18\%), so they still share its wording.
+
+Predicate age splits the model types. TF-IDF is the best single model for predicates within 2 years (80.1), which
+mostly come from the same company and reuse its wording. For predicates over 10 years older, the embedders lead
+(EmbeddingGemma 62.1 vs.\ TF-IDF 51.9), since terminology changes over time and they can still match on meaning.
+
+In crowded product codes (over 300 earlier devices), browsing finds almost nothing (3.0) and TF-IDF beats the
+embedders (68.0 vs.\ 63.7), because near-identical devices differ only in exact specifications; Orthopedic shows this
+most. Fusion gains most where the models disagree, adding 6.8 points over the best single model on unnamed predicates
+and beating it in 15 of 16 panels.
+
+\begin{table}[t]
+\small
+\setlength{\tabcolsep}{2.4pt}
+\caption{Masked test \phten\ on query subsets. PC: product-code browsing. Underlined: best single model. Orig.: the
+final system on the original, unmasked queries. Named: at least half the distinctive words of the predicate's name
+appear in the original query. Pool: earlier devices under the query's product code. Age: years between predicate and
+subject.}
+\label{tab:traits}
+\centering
+\begin{tabular}{@{}lrcccccc|c@{}}
+\toprule
+Queries & $n$ & PC & TF-IDF & SPLADE & F2LLM & Gemma & Final & Orig. \\
+\midrule
+All & 4843 & 25.9 & \underline{71.7} & 68.2 & 68.7 & 70.7 & \textbf{76.9} & 81.9 \\
+Named & 3496 & 28.3 & \underline{77.9} & 74.4 & 74.4 & 76.4 & \textbf{82.5} & 89.0 \\
+Not named & 1347 & 19.7 & 55.6 & 52.0 & 54.1 & \underline{55.7} & \textbf{62.5} & 63.5 \\
+Same code & 4365 & 28.7 & \underline{73.5} & 69.9 & 70.7 & 72.7 & \textbf{79.0} & 83.6 \\
+Other code & 478 & 0.0 & \underline{54.8} & 52.7 & 50.6 & 51.9 & \textbf{58.4} & 67.2 \\
+Pool $\le$20 & 822 & 74.1 & 79.9 & 79.7 & 80.0 & \underline{80.7} & \textbf{84.5} & 88.6 \\
+Pool $>$300 & 1167 & 3.0 & \underline{68.0} & 61.7 & 61.6 & 63.7 & \textbf{72.6} & 79.9 \\
+Age $\le$2 y & 1574 & 43.1 & \underline{80.1} & 76.1 & 75.3 & 77.6 & \textbf{82.8} & 87.4 \\
+Age $>$10 y & 618 & 9.5 & 51.9 & 56.1 & 60.8 & \underline{62.1} & \textbf{64.9} & 71.5 \\
+Other company & 2604 & 20.0 & 59.9 & 56.8 & 58.1 & \underline{60.6} & \textbf{67.0} & 70.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/by_panel_masked.pdf}
+\caption{Masked test \phten\ for the eight review panels with the clearest differences between systems: the four
+largest, the two where fusion gains most, and the two where a dense model beats TF-IDF, sorted by the final system.
+Darker cells score higher; a frame marks the best single model in each row; the last column is the final system's
+gain over that model.}
+\label{fig:panels}
+\end{figure}
+
+\subsection{Comparing the final system and TF-IDF}
+\label{sec:compare}
+Beyond \phten, the two systems differ mostly in which queries they solve, not in how they order the ones both
+solve. On masked test queries, the final system finds 7.6\% of primary predicates that TF-IDF misses, while TF-IDF
+finds only 2.3\% that the final system misses. When both find the predicate, its average rank is nearly the same
+(2.12 vs.\ 2.25). The final system also keeps the predicate in its top 100 more often (94.5\% vs.\ 89.3\%), so a user
+who reads further down the list misses fewer predicates. Fusion works by agreement: when all four single models find
+the predicate (54\% of queries), the final system always does; when only one does (9.5\%), it keeps 37\% of them.
+That is the remaining headroom: some single model finds the predicate for 84.3\% of queries, against 76.9\% for the
+final system.
+
+\subsection{Ablations and system comparisons}
+\towrite{not assigned}{optional, if space allows. Ablations already run: SPLADE windows vs.\ the first 512 tokens,
+the nomic-LI MaxSim weight, the F2LLM instruction, the RRF $k$ and weights, and every ensemble subset
+(\texttt{results/combos.csv}, \texttt{results/paper/combos\_gemma.csv}).}

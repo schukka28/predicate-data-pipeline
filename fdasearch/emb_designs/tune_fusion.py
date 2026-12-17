@@ -51,6 +51,7 @@ def main():
     ap.add_argument("--out", required=True)
     ap.add_argument("--ks", default="5,10,20,30,45,60,90,150")
     ap.add_argument("--weights", default="0.3:2.0:0.1", help="lo:hi:step for every free weight")
+    ap.add_argument("--dev-only", action="store_true", help="stop after the dev choice (score test later, once)")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     members = a.members.split(","); fixed = next(m for m in members if m != "tfidf"); free = [m for m in members if m != fixed]
@@ -59,7 +60,7 @@ def main():
     corpus = EN.load_corpus(a.data); _, queries = E.load_v2(a.data); kidx = {k: i for i, k in enumerate(corpus.k)}
 
     tops, ens = {}, None
-    for split in ("dev", "test"):
+    for split in (("dev",) if a.dev_only else ("dev", "test")):
         paths = {m: os.path.join(a.out, f"top_{m}_{split}.npy") for m in members}
         if all(os.path.exists(p) for p in paths.values()):
             tops[split] = {m: np.load(p) for m, p in paths.items()}
@@ -68,7 +69,7 @@ def main():
             _, tops[split] = ens.evaluate(split, queries)
             for m in members:
                 np.save(paths[m], tops[split][m])
-    qs = {s: queries[queries.split == s].reset_index(drop=True) for s in ("dev", "test")}
+    qs = {s: queries[queries.split == s].reset_index(drop=True) for s in ("dev", "test") if s in tops}
     for s in qs:
         assert all(len(tops[s][m]) == len(qs[s]) for m in members), f"{s}: top lists do not match queries.parquet"
 
@@ -103,7 +104,7 @@ def main():
         df, _ = E.evaluate(e.rrf_fn(tops[split]), corpus, qs[split], e.name)
         return df
     rng = np.random.default_rng(0); report["eval"] = {}
-    for split in ("dev", "test"):
+    for split in (("dev",) if a.dev_only else ("dev", "test")):
         A, B = run(split, EN.RRF_K, None), run(split, pick["rrf_k"], pick["weights"])
         wp = A.prim_hit10.notna()
         d = (B.prim_hit10 - A.prim_hit10)[wp].values

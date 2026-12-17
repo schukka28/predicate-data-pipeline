@@ -1,0 +1,19 @@
+{
+ "n": 2445,
+ "n_primary": 2403,
+ "unknown_applicant": 0,
+ "bge_encoder_parity_min_cosine": 0.9999998807907104,
+ "bge_orig_gate": {
+  "got": 0.6775,
+  "expected": 0.6775
+ },
+ "splade_encoder_parity_min_cosine": 0.9999368786811829,
+ "splade_orig_gate": {
+  "got": 0.7233,
+  "expected": 0.7233
+ },
+ "f2llm_orig_gate": {
+  "got": 0.6837,
+  "expected": 0.6841
+ }
+}
