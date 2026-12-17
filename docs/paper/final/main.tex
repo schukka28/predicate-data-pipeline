@@ -1,15 +1,3 @@
-% =====================================================================================================
-% COMS 4705 final report, built on the course template (NeurIPS 2019 style, adapted from CS224N).
-%
-% Build:  pdflatex main && bibtex main && pdflatex main && pdflatex main
-% Hide all instructions AND the blue "to write" placeholders for submission: uncomment \showinstructionsfalse below.
-%
-% Who writes what: each section file in sections/ names its owner. Saumil's parts are written; everyone else's parts
-% are blue placeholders (\towrite) that keep the text they already drafted in the shared outline.
-% Deviations from the template (both needed by the content, neither changes the look):
-%   * \bibliographystyle{unsrtnat} instead of unsrt, so that \citet ("Smith et al. [3]") works with natbib;
-%   * extra packages after the template's list: amsmath, tikz (Figure 1), cleveref.
-% =====================================================================================================
 \documentclass{article}
 
 \PassOptionsToPackage{numbers}{natbib}
@@ -26,10 +14,13 @@
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{xparse}
-
-% ---- added for this report
-\usepackage{amsmath}
 \usepackage{tikz}
+\usepackage{float}
+\usepackage{placeins}
+\usetikzlibrary{positioning,arrows.meta}
+\AtBeginDocument{\newgeometry{textwidth=6in,textheight=9.25in,top=0.85in,headheight=12pt,headsep=25pt,footskip=30pt,centering}}   % slightly wider text block than the template (fits 8 pages)
+
+\usepackage{amsmath}
 \usetikzlibrary{arrows.meta,calc,patterns}
 \usepackage[capitalise,noabbrev]{cleveref}
 \crefname{equation}{Eq.}{Eqs.}
@@ -39,18 +30,32 @@
 \definecolor{pFlow}{HTML}{E4EEFB}  \definecolor{pTile}{HTML}{E9F0FA}
 \definecolor{pTrain}{HTML}{257DE0} \definecolor{pDev}{HTML}{F47230} \definecolor{pTest}{HTML}{00B894}
 \definecolor{pOK}{HTML}{006C10}    \definecolor{pOKbg}{HTML}{EEF6EF}
-\newcommand{\phten}{pH@10}   % primary Hit@10, the headline metric
+\newcommand{\phten}{pH@10}
+
+\raggedbottom
+\setlength{\textfloatsep}{6pt plus 2pt minus 2pt}
+\setlength{\floatsep}{5pt plus 2pt minus 2pt}
+\setlength{\intextsep}{5pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{3pt}
+\setlength{\belowcaptionskip}{0pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.8}
+\renewcommand{\textfraction}{0.07}
+\renewcommand{\floatpagefraction}{0.85}
+\makeatletter
+\renewcommand{\section}{\@startsection{section}{1}{\z@}{-1.2ex plus -0.4ex minus -0.2ex}{0.6ex plus 0.2ex}{\large\bf\raggedright}}
+\renewcommand{\subsection}{\@startsection{subsection}{2}{\z@}{-1.0ex plus -0.3ex minus -0.2ex}{0.4ex plus 0.2ex}{\normalsize\bf\raggedright}}
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{1.0ex plus 0.3ex minus 0.2ex}{-1em}{\normalsize\bf}}
+\makeatother
 
 \newif\ifshowinstructions
 \showinstructionstrue
-% HIDE INSTRUCTIONS: uncomment the next line before compiling your submission.
-% \showinstructionsfalse
+% \showinstructionsfalse   % uncomment to hide the blue [To write] placeholders
 
 \newcommand{\note}[1]{\ifshowinstructions#1\fi}
 \NewDocumentEnvironment{instructions}{+b}
   {\ifshowinstructions #1\par\fi}
   {}
-% A part a teammate still has to write: shown in blue, hidden together with the instructions.
 \newcommand{\towrite}[2]{\note{\textcolor{blue}{[\textbf{To write -- #1:} #2]}}}
 
 \NewDocumentCommand{\projecttitle}{m m m O{} O{}}{%
@@ -81,16 +86,13 @@
   }%
 }
 
-%%%%%%
-
 \projecttitle
   {Retrieving 510(k) Predicate Devices with Fine-Tuned Text Embeddings}
   {dense retrieval, contrastive fine-tuning, rank fusion, FDA 510(k) regulatory documents}
-  {\textcolor{blue}{[TA mentor's name]}} % The TA who graded your proposal.
-  [] % Optional: collaborators at Columbia who are not COMS 4705 students. Leave empty if not applicable.
-  [] % Optional: another class with which you are sharing this project. Leave empty if not applicable.
+  {Robin Linzmayer}
+  []
+  []
 
-% Departments: please check each line.
 \author{
   Julianna Lamm \\
   Department of Computer Science \\
@@ -108,47 +110,498 @@
   \texttt{kag2236@columbia.edu}
 }
 
-
-
 \begin{document}
 
 \maketitle
 
-\begin{abstract}
-  \note{An abstract should concisely (less than 300 words) motivate the problem, describe why it is difficult and existing approaches fail, describe your contribution, and highlight your main finding(s).}
-  \towrite{not assigned}{abstract. Headline numbers (test): final system 81.9 \phten; best single fine-tuned model
-  (EmbeddingGemma) 77.7; TF-IDF 76.2; browsing by product code 25.9.}
+ \begin{abstract}
+To clear a new medical device through the FDA's 510(k) pathway, a company must show that it is substantially
+equivalent to a \emph{predicate}, a device already on the market. Finding one is still mostly manual: experts browse
+the FDA database by product code or keyword, among tens of thousands of earlier devices that may describe the same
+technology in different words. We treat this as a retrieval task, using the predicates cited in public 510(k)
+summaries as labels. We build a corpus of 49,238 devices and 33,204 queries, split by decision date so that models
+are tested only on later submissions. Because a summary often shares a brand name with its predicate, we mask these
+names in the evaluation queries. We fine-tune dense and learned sparse retrievers on the cited pairs and combine them
+with TF-IDF through weighted reciprocal rank fusion. Fine-tuning improves every model by 3 to 15 points, but none
+beats TF-IDF alone: on masked test queries, the best, EmbeddingGemma, ranks the primary predicate in the top 10 for
+70.7\% of queries, against 71.7\% for TF-IDF. The models miss different predicates, however, and fusing four of them
+reaches 76.9\%, compared with 25.9\% for browsing by product code. When the predicate belongs to another company, the
+case that matters most to a new entrant, the fused system finds 67.0\%, against 59.9\% for TF-IDF. Exact wording
+carries most of the signal in regulatory text, while embeddings help most with predicates more than ten years older
+than the device.
 \end{abstract}
 
+\section{Introduction}
+\label{sec:intro}
 
-% The template's general instructions (about this document, submission, code, grading, technical writing) were
-% removed to save space; the per-section instructions remain and hide with \showinstructionsfalse.
+The FDA classifies medical devices into several regulatory categories each with their own pathway required for clearance and commercial sale. Most Class I (lowest risk) and some Class II Devices (moderate risk) need no premarket submission for clearance, such as bandages, tongue depressors or stethoscopes. Devices that are low to moderate risk (Class II and III) can choose between two pathways: De Novo or 510(k) clearance depending on whether a similar device (“predicate”) already exists on the U.S. market. Devices that have a predicate will file for 510(k) Clearance which proves the device is “substantially equivalent” to its predicate. Where no predicate exists, the device will request De Novo Classification, resulting in longer timelines, higher expenses, and increased complexity. Identifying and selecting the correct predicate is therefore a big strategic decision, and today it’s mostly done by hand with keyword searches through the FDA database. Keyword search falters, because the same technology can be described with different vocabulary and acronyms across companies and years. That is, words that have similar meanings, but do not match exactly, are frequently missed.
 
+We propose a retrieval system that, given a new device's description, ranks its most likely predicates among the tens of thousands of devices previously cleared through the 510(k) pathway. We fine-tune pretrained embedding models with a contrastive loss on (device, predicate) pairs extracted from public 510(k) summaries, and combine them with sparse lexical retrievers through rank fusion. We compare against TF-IDF keyword search and a manual-search baseline.
 
-\input{sections/01_introduction}
-\input{sections/02_related_works}
-\input{sections/03_approach}
-\input{sections/04_experiments}
-\input{sections/05_analysis}
-\input{sections/06_conclusion}
+\section{Related Works}
+\label{sec:related}
 
+\paragraph{510(k) predicates.}
+Prior work on predicates looks backward, mapping the citation pathways between devices that have already been
+cleared. \citet{pai2021genealogy} traced predicate ``genealogies'' across about 78,000 510(k) summaries.
+\citet{muehlematter2023predicate} followed the predicate chains of AI/ML devices and found that over a third trace back
+to devices with no AI/ML component. \citet{kadakia2023recalled} showed that devices cleared on recalled predicates are
+6.4 times as likely to be recalled themselves. These studies show that the choice of predicate matters, including for
+how safe a device turns out to be. Our project uses the same citations differently: rather than analyzing them after
+the fact, we treat them as training labels to suggest a predicate before a submission is written.
+
+\paragraph{Search over FDA device records.}
+Two recent papers apply language models to FDA device records. \citet{kavishwar2025fdaaisearch} made 1,247 AI-enabled
+devices searchable from a free-text description of a clinical need, combining embeddings of LLM-extracted device
+features with BM25 keyword search. On 140 imaging devices, this hybrid ranked the correct device first 76--83\% of the
+time, only slightly ahead of either method alone. \citet{li2026regulatory} used an LLM pipeline to extract structured
+data from FDA decision summaries, matching expert annotation on 98--99\% of primary predicates, and noted that simple
+pattern matching already recovers predicate numbers well. Together, these papers show that searching device summaries
+is feasible and that predicate citations can be extracted reliably, but neither trains a model for the search itself.
+That is the step our project takes.
+
+\paragraph{Citations as training labels.}
+Learning from citations has precedent in document-to-document retrieval. SPECTER~\citep{cohan2020specter}, which
+inspired our approach, learns paper embeddings without any hand labels by treating a cited paper as relevant to the
+paper that cites it. Predicate citations fit this setup closely: a 510(k) summary naming its predicate is the
+company's own statement that the two devices are comparable, so every (device, predicate) pair is a ready-made training
+example.
+
+\paragraph{Retrieval and embedding models.}
+Lexical methods such as TF-IDF and BM25~\citep{salton1988termweighting,robertson2009bm25} remain hard to beat outside
+the domain a model was trained on~\citep{thakur2021beir}, which is why TF-IDF is the main baseline we set out to beat.
+Dense embedders instead map each text to a single vector, so they can match devices described with different words.
+They are trained contrastively, and \citet{qu2021rocketqa} showed the value of removing likely false negatives
+(relevant documents wrongly treated as non-matches), which matters for us because many devices cite the same
+predicate. However, open embedders are trained on general-domain text, not regulatory text, which is where fine-tuning
+on predicate pairs could help. Learned sparse models such as SPLADE~\citep{formal2021splade} sit between the two,
+keeping exact word matching but learning which terms matter. No prior work trains a retriever on predicate citations,
+which is the gap our project fills.
+
+\section{Approach}
+\label{sec:approach}
+
+\begin{figure}[b]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw=pInk2, rounded corners=2pt, fill=pTile, align=center, font=\small, minimum height=0.9cm, inner sep=4pt},
+  arr/.style={-{Stealth[length=2mm]}, draw=pInk2}]
+  \node[box, text width=2.6cm] (q) at (0,0) {Query $q$\\ \footnotesize name $\to$ [DEVICE], IFU, description};
+  \node[box, text width=2.4cm] (t) at (4,1.3) {TF-IDF};
+  \node[box, text width=2.4cm] (s) at (4,0.43) {SPLADE-ft};
+  \node[box, text width=2.4cm] (f) at (4,-0.43) {F2LLM-ft};
+  \node[box, text width=2.4cm] (g) at (4,-1.3) {EmbeddingGemma-ft};
+  \node[box, text width=2.3cm] (r) at (8,0) {Weighted RRF\\ \footnotesize (\cref{eq:rrf})};
+  \node[box, text width=2.3cm, fill=pFlow] (o) at (11.4,0) {Top-$k$ predicates\\ \footnotesize from $C(q)$};
+  \foreach \m in {t,s,f,g} { \draw[arr] (q.east) -- (\m.west); \draw[arr] (\m.east) -- node[above, font=\scriptsize, sloped]{} (r.west); }
+  \draw[arr] (r) -- (o);
+  \node[font=\scriptsize, text=pInk2] at (6,-1.9) {each: top 100 of $C(q)$};
+\end{tikzpicture}
+\caption{\footnotesize System overview. The masked query is scored against every earlier device $d \in C(q)$ by four retrievers;
+their top-100 rankings are fused by weighted RRF. Only the query is masked; corpus documents keep their real names.}
+\label{fig:system}
+\end{figure}
+
+\paragraph{Task.}
+Let $D = \{d_1, \dots, d_N\}$ be the corpus of 510(k) devices, each represented by the text of its 510(k) summary.
+A query $q$ is the text of a newly submitted (subject) device: its name, intended use and description. K-numbers
+(the FDA's 510(k) identifiers) are masked, and sentences that mention predicates or substantial equivalence are
+dropped, so a query cannot simply quote its answer. The candidates $C(q) \subset D$ are every corpus device cleared
+strictly before the subject, excluding the subject itself (a median of 46,331 per test query). For each query we take
+its primary predicate $p^{+} \in C(q)$, the first predicate cited in its 510(k) summary. Every retriever defines a
+scoring function $s(q, d)$ and returns $C(q)$ sorted by score; the goal is to rank $p^{+}$ near the top. We report
+Hit@$k$, the fraction of queries whose primary predicate appears in the top $k$ results:
+\begin{equation}
+  \text{Hit@}k = \frac{1}{|Q|} \sum_{q \in Q} \mathbb{1}\left[\operatorname{rank}_q(p^{+}) \le k\right],
+  \qquad k \in \{1, 5, 10\}.
+\end{equation}
+\subsection{Hypothesis}Due to the technical and nuanced nature of the text in device summaries of FDA filings, embedding models are not able to represent the summaries sufficiently accurate such that we could compare the resultant embedding vectors to identify highly relevant predicate candidates. Using historically approved filings, we can develop a labelled dataset that can further be used to fine-tune open weight embedding models in order to achieve better ranking results.
+
+\subsection{Baselines}
+\label{sec:baselines}
+We compare three kinds of baselines, each defining a different scoring function $s(q, d)$.
+
+\textit{Manual search.} We simulate the manual search regulatory experts use to find predicates. Typically, an
+expert types a three-letter FDA product code into the FDA's database (e.g., FRN for infusion pumps) and scans the list
+for devices that look equivalent to their own. To reproduce this, we take the subject's product code from the FDA's
+510(k) metadata and keep only the candidates $d \in C(q)$ with the same product code, ranked by decision date, newest
+first; the text is not used. Primary predicates filed under a different product code (11\% of dev queries) can never
+be retrieved. The median candidate set has 101 devices. We assume the user reads candidates in order and would
+recognize the predicate once reached, so its rank measures how many summaries they must read.
+
+\textit{TF-IDF search.} A sparse lexical retriever in which $s(q, d)$ is the cosine similarity between the TF-IDF
+vectors of $q$ and $d$ (word 1--2-grams, sublinear term frequency)~\citep{salton1988termweighting, pedregosa2011sklearn}.
+
+\textit{Zero-shot embedders.} Pretrained bi-encoders used without fine-tuning: bge-base-en-v1.5~\citep{xiao2023cpack},
+F2LLM-v2-0.6B~\citep{zhang2026f2llmv2} and EmbeddingGemma-300m~\citep{vera2025embeddinggemma}. Here
+$s(q, d) = \cos\big(f(q), f(d)\big)$, where $f$ is the encoder. We also score the zero-shot sparse model that SPLADE-ft
+starts from (\cref{sec:splade}).
+
+\subsection{Fine-tuned dense retrievers}
+\label{sec:dense}
+We fine-tune three bi-encoders, bge-base-ft, F2LLM-ft and EmbeddingGemma-ft, with the same scoring function as their
+zero-shot versions, $s(q, d) = \cos\big(f_\theta(q), f_\theta(d)\big)$. A training example is a pair $(q, p)$: a
+training-split subject and a predicate it cites, so the model learns that a device's description should lie close to
+its predicate's summary. The loss is the contrastive InfoNCE loss~\citep{oord2018cpc, karpukhin2020dpr}:
+\begin{equation}
+  \mathcal{L}(q, p) = -\log \frac{\exp\big(s(q, p)/\tau\big)}
+  {\exp\big(s(q, p)/\tau\big) + \sum_{d \in \mathcal{N}(q)} \exp\big(s(q, d)/\tau\big)},
+  \label{eq:infonce}
+\end{equation}
+with temperature $\tau = 0.05$. The negatives $\mathcal{N}(q)$ are the other predicates in the same batch (in-batch
+negatives) plus hard negatives: summaries that TF-IDF ranks high for $q$ but that $q$ does not cite, which share
+vocabulary with the query and so are harder to tell apart than random devices~\citep{xiong2021ance}. Because many
+devices cite the same predicates, an in-batch document can be a true predicate of $q$; we remove such documents from
+$\mathcal{N}(q)$ (false-negative masking,~\citealp{qu2021rocketqa}).
+
+The three models differ in what they were trained on:
+\begin{itemize}
+  \item \textbf{bge-base-ft} (110M parameters; our first experiment) is trained on primary pairs only (22,633) with
+        in-batch negatives only, using the sentence-transformers MNRL loss~\citep{reimers2019sbert}, which is
+        \cref{eq:infonce} without hard negatives or masking.
+  \item \textbf{F2LLM-ft} (0.6B, a Qwen3 decoder) is trained on all cited pairs (47,836) with one hard negative per
+        pair, drawn from TF-IDF ranks 6--30, and false-negative masking. Its embedding is the last token's hidden state,
+        and queries carry a task instruction (``Given the 510(k) summary of a new medical device, retrieve the 510(k)
+        summaries of earlier devices it could cite as predicates for substantial equivalence''). To fit 64 pairs of
+        1,024-token documents in one batch we use GradCache~\citep{gao2021gradcache}, which computes the full-batch
+        gradient while holding only a few examples in memory at a time.
+  \item \textbf{EmbeddingGemma-ft} (300M) is trained on all cited pairs with two hard negatives per pair, drawn from
+        ranks 11--40, using the cached MNRL loss of sentence-transformers (its implementation of
+        GradCache~\citep{gao2021gradcache}). Hard negatives were mined using TF-IDF, where all cited devices for each
+        subject are removed to mitigate lack of masking of false negatives in the loss function. A further duplicate
+        check ensures the same text does not appear more than once in the same batch. The query and summary were
+        prefixed with standard Gemma prefix prompts.
+\end{itemize}
+Training always uses the original, unmasked queries; masking is applied only at evaluation (\cref{sec:masking}).
+
+\subsection{Fine-tuned sparse retriever (SPLADE-ft)}
+\label{sec:splade}
+SPLADE~\citep{formal2021splade} is a learned keyword model. It maps a text $x$ to a weight for every term $j$ in its
+vocabulary,
+\begin{equation}
+  w_j(x) = \log\Big(1 + \operatorname{ReLU}\big(\max_{i} \ell_{ij}(x)\big)\Big),
+\end{equation}
+where $\ell_{ij}$ is the masked-language-model logit for term $j$ at token position $i$, and scores
+$s(q, d) = w(q)^{\top} w(d)$. It still matches exact words, as TF-IDF does, but learns which words matter and can add
+related words a summary did not use. We start from opensearch-neural-sparse-encoding-v2-distill~\citep{geng2024inferencefree},
+train with \cref{eq:infonce} ($\tau = 1$, raw dot product) on the same pairs and hard negatives as F2LLM-ft, and add a
+FLOPS penalty~\citep{paria2020flops}, phased in over the first third of training, that keeps the weight vectors sparse
+so search stays fast.
+
+\subsection{Weighted reciprocal rank fusion}
+\label{sec:rrf}
+Our models and TF-IDF tend to miss different predicates (\cref{sec:analysis}), so we combine them with reciprocal rank
+fusion (RRF;~\citealp{cormack2009rrf}). Each member $m$ ranks $C(q)$ on its own; with $r_m(d)$ the rank of $d$ in
+member $m$'s top 100 (a document outside it contributes nothing),
+\begin{equation}
+  s_{\text{RRF}}(q, d) = \sum_{m} \frac{w_m}{k + r_m(d)}.
+  \label{eq:rrf}
+\end{equation}
+RRF uses only ranks, so scores on different scales (cosines, dot products, TF-IDF) never have to be compared.
+Standard RRF sets $k = 60$ and every $w_m = 1$. We also tune $k$ and the weights $w_m$ by grid search on dev
+(original queries): for TF-IDF + F2LLM-ft + SPLADE-ft this gives $k = 10$ and weights 1.1 / 1.0 / 0.6, and adding
+EmbeddingGemma-ft (our final system) gives $k = 10$ and weights TF-IDF 2.8, F2LLM-ft 1.0, SPLADE-ft 1.8,
+EmbeddingGemma-ft 2.0. Test is scored once, after these choices.
+
+\subsection{Query masking}
+\label{sec:masking}
+A new device's name often shares a brand or product-line name with its predicate, for example when a company submits
+a new version of its own earlier device. Because the query is built from the subject's own summary, it frequently
+contains such names, and a model could find the predicate by matching the name instead of what the device does. A new
+company with no earlier devices cannot rely on that. We therefore mask the queries: the device-name prefix is removed,
+and the brand words of the subject's name and of its cited predicates' names are replaced with \texttt{[DEVICE]}
+(a median of 3\% of a query's words). Only queries are masked: they stand for the user's input, while the corpus
+stands for the FDA's public database, where earlier devices appear under their real names. All headline results use
+masked queries; models were not retrained on them.
+
+\paragraph{Our work and others'.}
+The product-code baseline, query masking, the fusion tuning and the training loop for F2LLM-ft and SPLADE-ft
+(GradCache with false-negative-masked InfoNCE) were written by us; bge-base-ft and EmbeddingGemma-ft use the
+sentence-transformers trainer and losses as published. Pretrained models, libraries and the code each team member wrote
+are credited in the Code credit section.
+
+\section{Experiments}
+\label{sec:experiments}
+
+\subsection{Data}
+\label{sec:data}
+
+We build the corpus $C$ and the queries $q$ (Section~\ref{sec:approach}) from public FDA data. Device metadata (K-number, decision date, product code, applicant) comes from the openFDA 510(k) records\footnote{\url{https://open.fda.gov/apis/device/510k/}}, and text comes from each device's 510(k) summary PDF. Of 48,951 devices cleared from 2010 on with a summary, 48,521 PDFs downloaded successfully; we added 1,021 older devices cited as predicates, for 49,542 PDFs. Text was extracted with PyMuPDF; the 934 scanned PDFs (1.9\%) with no text layer were OCR'd with RapidOCR. After removing 84 duplicates, 217 near-empty files and 3 without metadata, the corpus holds 49,238 devices.
+
+A summary becomes a query if it cites at least one predicate in the corpus, which gives 33,204 queries split by decision date: train 2010--2023 (25,847), dev 2024 (2,445) and test 2025--26 (4,912).
+
+\paragraph{Label check.}
+To validate the extracted primary labels, we hand-checked 120 query devices drawn at random (seed 4705): 100 from dev and 20 from train. We compared each label with the device's 510(k) summary PDF. The labeled primary was correct for 95 of 100 dev queries and 19 of 19 train queries (one train summary names no primary and was not scored), or 114 of 119 (96\%) overall. Four of the five dev errors picked a different cited predicate than the one the summary calls the primary, so the label was still a valid predicate. In the fifth, a reference device (a legally marketed device cited to support a specific aspect of the new device, but not as the basis for substantial equivalence) was labeled as the primary.
+
+\subsection{Evaluation method}
+\label{sec:eval}
+We evaluated every model with Hit@$k$ (\cref{sec:approach}), the fraction of queries whose primary predicate appears in the top $k$ results, for $k \in \{1, 5, 10\}$. We chose Hit@$k$ because it matches how a person looks for a predicate: they read the ranked list from the top, so $k$ is roughly how many summaries they must open before finding it. Our headline metric is primary Hit@10 (pH@10).
+
+We score against the primary predicate only, not every cited predicate, because the primary is the device the submission must show equivalence to, and our label check (\cref{sec:data}) showed that primary labels are reliable. Queries whose primary predicate is not in the corpus are left out ($n = 2{,}403$ dev and $4{,}843$ test queries remain). As secondary metrics on test we report Recall@10, Hit@1 and MRR over all cited predicates.
+
+All headline numbers use masked queries (\cref{sec:masking}). We also report the subset of queries whose primary predicate was cleared for a different company than the subject device (cross-company; $n = 1{,}332$ dev, $2{,}604$ test). This is the case that matters most for a new company, which cannot rely on its own earlier devices. All model and setting choices (epochs, fusion weights) were made on dev, never on test; the fusion weights were tuned on the original (unmasked) dev queries and kept unchanged for masked evaluation.
+
+\subsection{Experimental details}
+\label{sec:details}
+
+\paragraph{Training setup.}
+Every model is fine-tuned on the 2010--2023 training split, on the original (unmasked) queries, with the loss and
+negatives described in \cref{sec:dense,sec:splade}; \cref{tab:configs} lists each configuration. All runs use AdamW with
+a 10\% warm-up. Batches hold 64 long documents (32 for bge-base), which does not fit in GPU memory for the larger
+models, so we use gradient caching (GradCache~\citep{gao2021gradcache}; \texttt{CachedMultipleNegativesRankingLoss} in
+sentence-transformers for EmbeddingGemma): the loss is computed over the whole batch, but the forward and backward passes
+run in small mini-batches, which gives the same gradient with a fraction of the memory. Large-memory cloud GPUs were
+hard to obtain and keep, so every run saved checkpoints and resumed from the last one when interrupted. We keep the
+epoch with the best dev score (dev \phten; for EmbeddingGemma, Recall@10 on a 300-query dev monitor), a rule fixed
+before training, and score test once.
+
+\begin{table}[H]
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\caption{\footnotesize Fine-tuning configurations. Pairs: (subject, predicate) training pairs, primary predicates only for bge-base
+and every cited predicate otherwise. Hard neg.: TF-IDF-mined negatives per pair. Epochs: trained (kept). One GPU per run.}
+\label{tab:configs}
+\begin{tabular}{@{}lrrcrccll@{}}
+\toprule
+Model & Params & Pairs & Hard neg. & Batch & LR & Max len & Epochs & GPU, training time \\
+\midrule
+bge-base       & 110M & 22,633 & 0 & 32 & $2{\times}10^{-5}$ & 512   & 1 (1) & T4, 19 min \\
+SPLADE         & 67M  & 47,836 & 1 & 64 & $2{\times}10^{-5}$ & 512   & 3 (3) & L4 24\,GB, 1.5 h \\
+nomic-LI       & 137M & 47,836 & 1 & 64 & $2{\times}10^{-5}$ & 1,024 & 3 (2) & L4 24\,GB, 7 h \\
+F2LLM          & 0.6B & 47,836 & 1 & 64 & $1{\times}10^{-5}$ & 1,024 & 2 (2) & G4 96\,GB, 4.5 h \\
+EmbeddingGemma & 300M & 47,836 & 2 & 64 & $2{\times}10^{-5}$ & 1,024 & 2     & G4 96\,GB, 3 h \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Experiment 1: untuned baselines.}
+We scored the baselines of \cref{sec:baselines} and several other off-the-shelf retrievers on dev without any
+training. TF-IDF was the strongest (76.1 dev \phten), ahead of every zero-shot embedder, and product-code browsing,
+our stand-in for the manual workflow, reached 26.8 (\cref{tab:masked}).
+
+\paragraph{Experiment 2: single fine-tuned models.}
+bge-base was our proof of concept: one epoch on primary pairs with in-batch negatives only raised dev \phten\ from
+68.4 to 74.6, still below TF-IDF but enough to justify training larger models on every cited predicate. For F2LLM,
+our task instruction narrowly beat the model's generic one zero-shot (68.4 vs.\ 68.3 dev), so we kept it. For SPLADE,
+reading only the first 512 tokens beat max-pooling over 512-token windows at every epoch, because the later windows
+are mostly generic testing boilerplate. For EmbeddingGemma, we compared context lengths of 512 and 1,024 tokens and
+skipping the top 5 or top 10 TF-IDF results before sampling hard negatives, and lowered the GradCache mini-batch from
+64 to 8 until the batch fit in memory.
+
+\paragraph{Masking robustness.}
+To test how much each model relies on device names, we re-scored every model on the masked dev queries (\cref{sec:masking}). We masked only the queries because they represent the user's input, while the corpus represents the FDA's public database the user searches through, where earlier devices appear under their real names so it is not necessary to mask them in the corpus themselves. Masking lowered primary Hit@10 for every model, by 3.6 points for TF-IDF and about 7 points for the fine-tuned models (F2LLM 77.2 $\rightarrow$ 70.3, SPLADE 76.9 $\rightarrow$ 70.0). The final ensemble dropped from 83.5 to 77.7 and remained the best model. Because the fine-tuned models dropped more, TF-IDF (72.5) was the best single model on masked queries. For our main use case, predicates from a different company than the subject device, the masked ensemble reached 69.1 Hit@10, compared with 21.8 for product-code browsing (\cref{tab:masked}).
+
+\FloatBarrier
+\subsection{Results}
+\label{sec:results}
+\begin{table}[H]
+\centering
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrrrr}
+\toprule
+ & \multicolumn{2}{c}{pH@10, original} & \multicolumn{2}{c}{pH@10, masked} & \multicolumn{2}{c}{Other company, masked} & \multicolumn{3}{c}{Test, masked, any cited} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(lr){6-7}\cmidrule(lr){8-10}
+System & Dev & Test & Dev & Test & Dev & Test & R@10 & H@1 & MRR \\
+\midrule
+Product code, newest first & 26.8 & 25.9 & 26.8 & 25.9 & 21.8 & 20.0 & 23.5 & 5.0 & 12.9 \\
+BM25                       & 72.4 & 72.1 & 67.6 & 66.9 & 55.6 & 53.8 & 60.7 & 43.1 & 53.7 \\
+Gemini embedding-001       & 71.8 & 71.7 & --   & --   & --   & --   & --   & --   & --   \\
+TF-IDF                     & 76.1 & 76.2 & 72.5 & 71.7 & 62.5 & 59.9 & 64.9 & 45.4 & 56.9 \\
+\midrule
+bge-base, zero-shot        & 68.4 & 68.4 & 57.2 & 56.5 & 43.0 & 42.9 & 50.5 & 29.8 & 40.9 \\
+SPLADE, zero-shot          & 72.4 & 71.7 & 66.3 & 65.0 & 54.7 & 52.1 & 58.4 & 37.3 & 49.1 \\
+F2LLM, zero-shot           & 68.4 & 66.6 & 55.4 & 53.5 & 42.4 & 39.9 & 48.4 & 27.7 & 38.4 \\
+EmbeddingGemma, zero-shot  & 70.1 & 68.4 & 62.5 & 60.5 & 49.5 & 46.5 & 54.7 & 34.6 & 45.8 \\
+\midrule
+bge-base, fine-tuned       & 74.6 & 74.2 & 67.6 & 66.6 & 57.8 & 55.7 & 59.6 & 37.1 & 49.3 \\
+nomic-LI, fine-tuned       & 76.8 & 74.5 & --   & --   & --   & --   & --   & --   & --   \\
+SPLADE, fine-tuned         & 76.9 & 75.7 & 70.0 & 68.2 & 59.7 & 56.8 & 61.6 & 39.0 & 51.1 \\
+F2LLM, fine-tuned          & 77.2 & 76.5 & 70.3 & 68.8 & 61.3 & 58.1 & 63.2 & 39.0 & 51.6 \\
+EmbeddingGemma, fine-tuned & 78.3 & 77.7 & 71.7 & 70.7 & 62.8 & 60.7 & 64.7 & 39.8 & 52.6 \\
+\midrule
+TF-IDF + Gemini, standard RRF (milestone's best) & 76.4 & 76.8 & -- & -- & -- & -- & -- & -- & -- \\
+TF-IDF + F2LLM + SPLADE, standard RRF & 80.9 & 80.5 & 76.1 & 75.2 & 67.0 & 65.3 & 68.5 & 45.8 & 58.2 \\
+\quad tuned $k$ and weights & 82.7 & 81.4 & 77.6 & 76.1 & 68.7 & 66.1 & 69.6 & 46.7 & 59.2 \\
+\quad + EmbeddingGemma, re-tuned (final system) & \textbf{83.5} & \textbf{81.9} & \textbf{77.7} & \textbf{76.9} & \textbf{69.1} & \textbf{67.1} & \textbf{70.3} & \textbf{47.0} & \textbf{59.5} \\
+\bottomrule
+\end{tabular}}
+\caption{\footnotesize Primary Hit@10 (pH@10) on the original and on the masked queries, and on the masked queries whose primary
+predicate was cleared for another company than the subject (dev $n=1{,}332$). Fusion weights were chosen on
+original-query dev and kept unchanged; nothing was retrained. Test, any cited predicate: Recall@10, Hit@1 and MRR over
+all test queries, masked. --: not run.}
+\label{tab:masked}
+\end{table}
+
+\FloatBarrier
+\section{Analysis}
+\label{sec:analysis}
+\subsection{Selected examples}
+\label{sec:examples}
+\Cref{tab:examples} follows eight test queries through every model. The first six are one random query from each of six
+panels; the last two are random draws from queries where TF-IDF and the neural models disagree sharply.
+
+\begin{table}[!ht]
+\small
+\setlength{\tabcolsep}{3pt}
+\centering
+\begin{tabular}{@{}llrccccc|c@{}}
+\toprule
+Subject & Cited primary & Age & TF-IDF & SPLADE & F2LLM & Gemma & Final \\
+\midrule
+Millipede70 catheter & Millipede 070 & 0.5 & 1 & 1 & 1 & 1 & 1 \\
+Alians Elbow S & Alians Elbow plates & 9.9 & 2 & 45 & 5 & 17 & 3  \\
+LumenCare Azure & LumenCare Azure & 12.4 & 1 & 5 & 7 & 1 & 1 \\
+SRGC-06 crown resin & Crown HT & 1.7 & 2 & 1 & 2 & 1 & 1 \\
+Electric wheelchair & Powered wheelchair & 1.0 & 26 & 31 & 12 & 40 & 31  \\
+iLet dosing software & iLet dosing software & 3.0 & 2 & 2 & 2 & 2 & 2  \\
+\midrule
+Xpert PFP bone plates & NCB trochanter plates & 14.0 & -- & -- & -- & -- & - \\
+BlineSlide lung AI & Sonio Suspect fetal AI & 1.7 & 8 & -- & 82 & -- & 20  \\
+\bottomrule
+\end{tabular}
+\newline
+\caption{\footnotesize Rank of the cited primary predicate for eight masked test queries. ``--'': outside the top 100. Age: years between predicate and subject. Subjects, in order: K252392,
+K261191, K262383, K261246, K252862, K262763, K261038, K261679.}
+\label{tab:examples}
+\end{table}
+
+\paragraph{Where it succeeds.} Four of the five hits are a company's new version of its own device. The Millipede70
+summary repeats its predicate's indications almost word for word, so every model still ranks it first once the name is
+hidden. SRGC-06 is the exception: it cites another company's resin, but both summaries list the same crown and veneer
+indications. Its name carries no meaning, and hiding it moves the predicate from rank 13 to 2 for F2LLM.
+
+\paragraph{Right family, wrong member.} For iLet, every model puts an older iLet clearance first, and that device is
+the cited predicate's own predicate. For Alians Elbow, the final system's first result is a later clearance with the
+same name that itself cites the gold predicate. Both are reasonable leads for a user, but count as errors at rank 1.
+
+\paragraph{Where it fails.} The wheelchair has 137 earlier devices under its product code, 58 of them described by the same
+phrase (``motor driven, indoor and outdoor transportation vehicle''), and little in the text singles out the cited one. Xpert PFP has only 205 characters of extracted
+text. On the original query F2LLM ranked its predicate 7th while TF-IDF missed the top 100, but masking also hides
+``periprosthetic'' and ``femur'', which occur in the cited devices' names, and every model then loses it. Text this
+short is a wider problem: on the 84 test queries of at most 250 characters, the final system's \phten\ is 40.5 masked
+and 60.7 unmasked, against 77.6 and 82.3 on the rest. BlineSlide reads lung ultrasound and cites software for fetal
+ultrasound. The neural models favour other lung devices; TF-IDF ranks the predicate 8th, and the two summaries share
+stock phrases such as ``may be useful in rendering potential'' diagnoses. Fusion needs agreement, so one model's find
+only reaches rank 20.
+\subsection{Error analysis}
+Lexical retrieval, including BM25 and TF-IDF, matches exact words and scores a document by how many of the query words it contains, while dense retrieval, including our F2LLM, bge, and Gemma models, uses learned embeddings to capture similarity in meaning between words. To understand where our dense and lexical models differed, we compared TF-IDF and F2LLM-ft query by query on masked dev queries with a primary predicate ($n = 2{,}403$). The two models were chosen because they are good representations of lexical vs dense embedding retrieval methods. \Cref{tab:errors} shows how often each model ranks the primary predicate in its top 10. The models disagree on about one in five queries: TF-IDF alone finds 10.7\% and F2LLM alone finds 8.5\%. For cross-company predicates, where the predicate was cleared for a different company than the subject device, both models do worse and disagree more often.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{\footnotesize Share of masked dev queries (\%) by whether each model ranks the primary predicate in its top 10 (hit) or not
+(miss). Cross-company: the primary predicate was cleared for a different company than the subject device. Each block
+sums to 100.}
+\label{tab:errors}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{All ($n=2{,}403$)} & \multicolumn{2}{c}{Cross-company ($n=1{,}332$)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+TF-IDF $\downarrow$ / F2LLM-ft $\rightarrow$ & hit & miss & hit & miss \\
+\midrule
+hit  & 61.8 & 10.7 & 50.3 & 12.2 \\
+miss &  8.5 & 19.0 & 11.0 & 26.6 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Performance on subsets of the data}
+\label{sec:subsets}
+\begin{table}[H]
+\small
+\setlength{\tabcolsep}{2.4pt}
+\caption{\footnotesize Masked test \phten\ on query subsets. PC: product-code browsing. Underlined: best single model. Orig.: the
+final system on the original, unmasked queries. Named: at least half the distinctive words of the predicate's name
+appear in the original query. Pool: earlier devices under the query's product code. Age: years between predicate and
+subject.}
+\label{tab:traits}
+\centering
+\begin{tabular}{@{}lrcccccc|c@{}}
+\toprule
+Queries & $n$ & PC & TF-IDF & SPLADE & F2LLM & Gemma & Final & Orig. \\
+\midrule
+All & 4843 & 25.9 & \underline{71.7} & 68.2 & 68.7 & 70.7 & \textbf{76.9} & 81.9 \\
+Named & 3496 & 28.3 & \underline{77.9} & 74.4 & 74.4 & 76.4 & \textbf{82.5} & 89.0 \\
+Not named & 1347 & 19.7 & 55.6 & 52.0 & 54.1 & \underline{55.7} & \textbf{62.5} & 63.5 \\
+Same code & 4365 & 28.7 & \underline{73.5} & 69.9 & 70.7 & 72.7 & \textbf{79.0} & 83.6 \\
+Other code & 478 & 0.0 & \underline{54.8} & 52.7 & 50.6 & 51.9 & \textbf{58.4} & 67.2 \\
+Pool $\le$20 & 822 & 74.1 & 79.9 & 79.7 & 80.0 & \underline{80.7} & \textbf{84.5} & 88.6 \\
+Pool $>$300 & 1167 & 3.0 & \underline{68.0} & 61.7 & 61.6 & 63.7 & \textbf{72.6} & 79.9 \\
+Age $\le$2 y & 1574 & 43.1 & \underline{80.1} & 76.1 & 75.3 & 77.6 & \textbf{82.8} & 87.4 \\
+Age $>$10 y & 618 & 9.5 & 51.9 & 56.1 & 60.8 & \underline{62.1} & \textbf{64.9} & 71.5 \\
+Other company & 2604 & 20.0 & 59.9 & 56.8 & 58.1 & \underline{60.6} & \textbf{67.0} & 70.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\Cref{tab:traits} breaks masked test \phten\ down by query type and \cref{fig:panels} by review panel. Masking mostly
+removes the name shortcut: the final system drops 6.5 points on queries that named their predicate but only 1.0 on the
+rest. Named predicates are usually the company's own earlier device (57\% vs.\ 18\%), so they still share its wording.
+
+Predicate age splits the model types. TF-IDF is the best single model for predicates within 2 years (80.1), which
+mostly come from the same company and reuse its wording. For predicates over 10 years older, the embedders lead
+(EmbeddingGemma 62.1 vs.\ TF-IDF 51.9), since terminology changes over time and they can still match on meaning. Embedders also lead when the predicate is cited from outside the same company, and so terminology or matching on company name doesn't help.
+
+In crowded product codes (over 300 earlier devices), browsing finds almost nothing (3.0) and TF-IDF beats the
+embedders (68.0 vs.\ 63.7), because near-identical devices differ only in exact specifications; Orthopedic and Anesthesiology shows this
+most. Fusion gains most where the models disagree, adding 6.8 points over the best single model on unnamed predicates
+and beating it in 15 of 16 panels.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{figures/by_panel_masked.pdf}
+\caption{\footnotesize Masked test \phten\ for the eight review panels with the clearest differences between systems: the four
+largest, the two where fusion gains most, and the two where a dense model beats TF-IDF, sorted by the final system.
+Darker cells score higher; a frame marks the best single model in each row; the last column is the final system's
+gain over that model.}
+\label{fig:panels}
+\end{figure}
+
+\subsection{Comparing the final system and TF-IDF}
+\label{sec:compare}
+Beyond \phten, the two systems differ mostly in \emph{which} queries they solve, not in how they order the ones both
+solve. On masked test queries, the final system finds 7.6\% of primary predicates that TF-IDF misses, while TF-IDF
+finds only 2.3\% that the final system misses. When both find the predicate, its average rank is nearly the same
+(2.12 vs.\ 2.25). The final system also keeps the predicate in its top 100 more often (94.5\% vs.\ 89.3\%), so a user
+who reads further down the list misses fewer predicates. Fusion works by agreement: when all four single models find
+the predicate (54\% of queries), the final system always does; when only one does (9.5\%), it keeps 37\% of them.
+That is the remaining headroom: some single model finds the predicate for 84.3\% of queries, against 76.9\% for the
+final system.
+
+\FloatBarrier
+\section{Conclusion}
+Predicate citations in public 510(k) summaries are reliable enough to train a retriever: 96\% of the primary labels
+we checked by hand were correct. Our hypothesis held in part. Fine-tuning improved every model, by 3 to 15 points of
+masked test pH@10, but no single model beat TF-IDF on masked queries (best: EmbeddingGemma, 70.7 vs.\ 71.7). The gain
+came from combining them. Fusing TF-IDF, SPLADE and two dense embedders reaches 76.9, which is 5.2 points above TF-IDF
+and 51 above product-code browsing. When the predicate belongs to another company, the case that matters most to a new
+entrant, the final system finds 67.0\%, against 59.9\% for TF-IDF and 20.0\% for browsing. Exact wording carries most
+of the signal in regulatory text. Embeddings add most when the predicate is over ten years older than the device
+(62.1 vs.\ 51.9 for TF-IDF), where terminology has changed.
+
+\paragraph{Limitations.} Our labels record what a summary cites, not every valid predicate, so some results counted as
+errors may be reasonable choices. Queries come from finished summaries, written after the predicate was chosen;
+performance on an early device description may be lower. Masking hides some ordinary medical terms along with brand
+names, so part of the masked drop may not reflect reliance on names. Each model was trained once, so we did not
+measure variation across training seeds.
+
+\paragraph{Future work.} The final system places the predicate in its top 100 for 94.5\% of masked test queries but in
+its top 10 for only 76.9\%, so the clearest next step is a reranker that reads the query and each candidate together.
+Training on masked queries could reduce the models' reliance on device names. Finally, regulatory experts could judge
+the uncited top results, which would show how many are valid predicates and how useful the system is in practice.
 \newpage
-
 \paragraph{Team contributions}
-\note{This paragraph should precede references and does \textbf{not} counts towards the page limit. Here, write a brief summary of what each team member did for the project (about 1 or 2 sentences per person).  We will read these descriptions. For almost all teams, it will have no effect (i.e. team members all receive same grade), but for teams with considerably unequal contribution, we may investigate and/or give different grades to team members.}
-
 \textbf{Saumil Harsha Chukka} built the original predx data pipeline (openFDA metadata, PDF retrieval, text
 extraction with OCR, section and predicate parsing, leakage masking, chronological splits and audit). He designed,
 trained and evaluated the SPLADE, nomic-LI and F2LLM retrievers on GCP, built the embedding and ensemble inference code
 and the dev-tuned rank fusion (including adding EmbeddingGemma), and wrote the related work, data, fusion and
 subset-analysis parts of this report.
-% NOTE: the v2 build used in every experiment was produced with the fdasearch implementation committed by Keyvan;
-% agree as a team how to credit the pipeline across the three lines.
 
 \textbf{Julianna Lamm} \towrite{Julianna}{1--2 sentences.}
 
-\textbf{Keyvan Azami Gharehtapeh} \towrite{Keyvan}{1--2 sentences.}
-
+\textbf{Keyvan Azami Gharehtapeh} ran the initial evaluation of sample data against a number of embedding models for project milestone including EmbeddingGemma, bge-base, bge-m3 and e5-base-v2 models. Built hard negative mining and fine-tuned EmbeddingGemma1(300M) on GCP using the team's data pipeline  and created the necessary colabs for reproducing the process and evaluation numbers. Wrote the Abstract, Approach, Selected Examples and Conclusion sections.
 \bibliographystyle{unsrtnat}
 \IfFileExists{references.bib}{\bibliography{references}}{}
 

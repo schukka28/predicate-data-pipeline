@@ -1,4 +1,4 @@
-"""Label-leakage controls. Summaries often name the predicate in the very sections used as model input.
+"""Label-leakage controls (from the team's original predx pipeline; used by masked_eval.py to build the masked queries). Summaries often name the predicate in the very sections used as model input.
 
 mask levels
   none     : nothing masked (for measuring leakage only)
@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import re
 
-from .knumbers import find_knumbers
+from knumbers import find_knumbers
 
 K_TOKEN = "[K-NUMBER]"
 NAME_TOKEN = "[DEVICE]"

@@ -8,7 +8,6 @@
 #           TIMEOUT (default 2h), MAX_HOURS (default 3, hard limit), ZONES, RETRY_MINUTES (default 30), DRY_RUN=1
 set -euo pipefail
 HERE=$(cd "$(dirname "$0")/.." && pwd)
-ROOT=$(cd "$HERE/../.." && pwd)
 : "${PROJECT:?}" "${BUCKET:?}" "${APPLICANTS:?}"
 RUN=${RUN:-$(date -u +%Y%m%d-%H%M%S)}
 ZONES=${ZONES:-"us-central1-a us-central1-b us-central1-c"}
@@ -33,10 +32,9 @@ echo "run $RUN on the first free of [$MACHINES], results to $PREFIX/out/"
 if [ "${DRY_RUN:-0}" = "1" ]; then echo "DRY_RUN=1: nothing uploaded or created"; exit 0; fi
 
 TMP=$(mktemp -d); trap 'rm -rf "$TMP"' EXIT
-cp "$HERE"/{masked_test_eval.py,masked_eval.py,ensemble.py,evallib.py,embed.py,designs.py,requirements.txt} "$TMP/"
-mkdir "$TMP/predx" && cp "$ROOT"/predx/*.py "$TMP/predx/"
+cp "$HERE"/{masked_test_eval.py,masked_eval.py,ensemble.py,evallib.py,embed.py,designs.py,requirements.txt,leakage.py,knumbers.py} "$TMP/"
 git -C "$HERE" rev-parse HEAD > "$TMP/git_commit.txt" 2>/dev/null || true
-(cd "$TMP" && sha256sum ./*.py requirements.txt predx/*.py > code_sha256.txt)
+(cd "$TMP" && sha256sum ./*.py requirements.txt > code_sha256.txt)
 gcloud storage cp -q -r "$TMP"/* "$PREFIX/code/"
 echo "code uploaded to $PREFIX/code/"
 

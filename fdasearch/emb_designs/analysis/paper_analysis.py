@@ -13,7 +13,6 @@ Writes to --out:
   systems.csv          every single system and the product-code baseline, dev and test, with bootstrap CIs
   combos_gemma.csv     plain-RRF subsets that add EmbeddingGemma-ft to {tfidf, f2llm, splade, bge}, dev and test
   per_query_ranks.csv  test queries with a primary: rank of the primary in every system (101 = outside a top 100)
-  by_panel.csv         test primary Hit@10 per review panel and system (panels with >= 50 queries, plus All)
 The tuned 4-member fusion is chosen separately with tune_fusion.py (see analysis/README.md).
 """
 import argparse, itertools, json, os, sys
@@ -117,16 +116,6 @@ def main():
     if os.path.exists(tuned_g):
         g = pd.read_csv(tuned_g).set_index("k"); r["ens_tuned_gemma"] = r.k.map(g["rank"]).values
     r.to_csv(os.path.join(a.out, "per_query_ranks.csv"), index=False)
-
-    sysc = [c for c in r.columns if c not in ("k", "panel", "product_code", "primary")]
-    hit = (r[sysc] <= 10).astype(float)
-    hit["panel"] = r.panel
-    big = r.panel.value_counts(); big = big[big >= 50].index
-    P = hit[hit.panel.isin(big)].groupby("panel").mean() * 100
-    P.loc["All"] = hit[sysc].mean() * 100
-    P.insert(0, "n", list(r.panel.value_counts()[P.index[:-1]]) + [len(r)])
-    P.round(2).to_csv(os.path.join(a.out, "by_panel.csv"))
-    print(P.round(1).to_string())
 
 
 if __name__ == "__main__":

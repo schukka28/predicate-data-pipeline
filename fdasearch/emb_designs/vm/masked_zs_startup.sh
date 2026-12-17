@@ -4,7 +4,7 @@
 # vm/embed_startup.sh: no external IP, wheels from the staging folder, everything else from the bucket.
 #
 #   gs://BUCKET/runs/emb-designs/staging/wheels/      pinned wheels (shared with the training runs)
-#   gs://BUCKET/runs/masked-test/RUN/code/             masked_test_eval.py and its modules, predx/
+#   gs://BUCKET/runs/masked-test/RUN/code/             masked_test_eval.py and its modules (incl. leakage.py, knumbers.py)
 #   gs://BUCKET/v2/                                    corpus, queries (sha256 checked), queries_masked.parquet
 #   gs://BUCKET/models/<name>/, embeddings/<name>/     the three fine-tuned models and their saved vectors
 #   APPLICANTS (metadata `applicants`)                 openFDA device-510k.json.zip, for the different-company subset

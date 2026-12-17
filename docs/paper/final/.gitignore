@@ -5,4 +5,4 @@
 *.bbl
 *.toc
 *.synctex.gz
-main_noinstr.*
+main.pdf

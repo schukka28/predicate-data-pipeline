@@ -39,7 +39,6 @@ import pandas as pd
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
-sys.path.insert(0, os.path.abspath(os.path.join(HERE, "..", "..")))   # repo root, for predx (masked_eval imports it)
 import embed
 import ensemble as EN
 import evallib as E

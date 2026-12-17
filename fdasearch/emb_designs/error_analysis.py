@@ -17,7 +17,7 @@ Usage (from fdasearch/emb_designs):
   python error_analysis.py ranks   --data V2 --emb EMB --models MODELS --out OUT [--masked V2/queries_masked.parquet]
   python error_analysis.py buckets --out OUT [--a tfidf --b f2llm] [--extra name=csv ...] [--examples 5]
 """
-import argparse, os, re, sys
+import argparse, os
 
 import numpy as np
 import pandas as pd
@@ -27,7 +27,6 @@ MISS = 101   # rank stored when the primary is not in a method's top 100
 
 # ----------------------------------------------------------------------------------------------------------- step 1
 def cmd_ranks(a):
-    sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))   # repo root, for predx
     import evallib as E
     import ensemble as EN
     from masked_eval import applicants

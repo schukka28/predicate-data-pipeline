@@ -10,8 +10,10 @@ Inputs (committed):
                                                           browsing reads no query text, so masking does not change it
 Outputs:
   results/paper/masked_test/by_trait_masked.csv, by_panel_masked.csv   test primary Hit@10 (%) per subset and system
+  results/paper/masked_test/compare_masked.json   the final system vs TF-IDF query by query (paper Sections 5.3-5.4)
   docs/paper/final/figures/by_panel_masked.pdf / .png                  the compact panel figure
 """
+import json
 import os
 
 import matplotlib
@@ -80,6 +82,29 @@ def panels(d):
     return pd.DataFrame(rows)
 
 
+def compare(d):
+    """Paper Sections 5.3-5.4: which queries the final system and TF-IDF solve, fusion by agreement, panel wins."""
+    pct = lambda m: round(100 * float(m.mean()), 1)
+    f, t = d["masked:final4"], d["masked:tfidf"]
+    both = (f <= 10) & (t <= 10)
+    n_hit = sum((d[c] <= 10).astype(int) for c in SINGLES)
+    same = ~d.other_company.astype(bool)
+    big = d.groupby("panel").filter(lambda g: len(g) >= 50)
+    wins = [float((g["masked:final4"] <= 10).mean()) > max(float((g[c] <= 10).mean()) for c in SINGLES)
+            for _, g in big.groupby("panel")]
+    return {
+        "n": len(d),
+        "final_only_hit10_pct": pct((f <= 10) & (t > 10)), "tfidf_only_hit10_pct": pct((t <= 10) & (f > 10)),
+        "mean_rank_when_both_hit10": {"final": round(float(f[both].mean()), 2), "tfidf": round(float(t[both].mean()), 2)},
+        "top100_pct": {"final": pct(f <= 100), "tfidf": pct(t <= 100)},
+        "all_four_singles_hit10_pct": pct(n_hit == 4), "final_hit10_when_all_four_pct": pct(f[n_hit == 4] <= 10),
+        "one_single_hit10_pct": pct(n_hit == 1), "final_hit10_when_one_pct": pct(f[n_hit == 1] <= 10),
+        "any_single_hit10_pct (oracle)": pct(n_hit >= 1),
+        "same_company_pct": {"named": pct(same[d.named]), "not_named": pct(same[~d.named])},
+        "panels_with_50_plus_queries": len(wins), "panels_final_beats_best_single": int(sum(wins)),
+    }
+
+
 def figure(P):
     body = P[P.panel != "All"].sort_values("masked:final4", ascending=False)
     table = pd.concat([body, P[P.panel == "All"]]).reset_index(drop=True)
@@ -128,5 +153,7 @@ if __name__ == "__main__":
     T = traits(d); T.to_csv(os.path.join(OUT, "by_trait_masked.csv"), index=False)
     P = panels(d); P.to_csv(os.path.join(OUT, "by_panel_masked.csv"), index=False)
     figure(P)
+    C = compare(d)
+    json.dump(C, open(os.path.join(OUT, "compare_masked.json"), "w"), indent=1)
     pd.set_option("display.width", 220)
-    print(T.to_string(index=False)); print(P.to_string(index=False))
+    print(T.to_string(index=False)); print(P.to_string(index=False)); print(json.dumps(C, indent=1))

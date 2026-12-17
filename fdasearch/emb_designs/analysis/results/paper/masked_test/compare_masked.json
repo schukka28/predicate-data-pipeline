@@ -1,0 +1,24 @@
+{
+ "n": 4843,
+ "final_only_hit10_pct": 7.6,
+ "tfidf_only_hit10_pct": 2.3,
+ "mean_rank_when_both_hit10": {
+  "final": 2.12,
+  "tfidf": 2.25
+ },
+ "top100_pct": {
+  "final": 94.5,
+  "tfidf": 89.3
+ },
+ "all_four_singles_hit10_pct": 54.1,
+ "final_hit10_when_all_four_pct": 100.0,
+ "one_single_hit10_pct": 9.5,
+ "final_hit10_when_one_pct": 36.6,
+ "any_single_hit10_pct (oracle)": 84.3,
+ "same_company_pct": {
+  "named": 57.1,
+  "not_named": 18.0
+ },
+ "panels_with_50_plus_queries": 16,
+ "panels_final_beats_best_single": 15
+}

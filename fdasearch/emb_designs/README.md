@@ -6,7 +6,7 @@ An isolated runner, kept apart from `fdasearch/scripts/`:
 - It reads the v2 bundle (`gs://coms4705-510k-data-515500/v2/`).
 - It trains three models built on fully open base models.
 - It picks every setting on dev, then scores test once.
-- The evaluation code is the parity-tested copy from `fdasearch/bge_m3_ft/` (`evallib.py`, identical to `run_baselines.py`).
+- The evaluation code, `evallib.py`, was parity-tested line for line against the milestone's baseline script (`run_baselines.py`, now only in git history).
 
 ## Why these designs
 
@@ -25,7 +25,7 @@ Each design keeps a strong open embedding model and adds a way to use that overl
 | `nomic_li` | nomic-embed-text-v1.5 (Apache-2.0; weights, code and training data open; 137M; trained context 2,048) | A **late-interaction head** next to the dense head: each token also gets a 128-d vector. **MaxSim** matches each query token to its best document token. Score = `(1-w)·cos + w·MaxSim`, trained jointly; `w` is chosen on dev. | Token-level matching catches re-used phrases and device names that mean pooling averages away, while the dense part keeps the semantics. It reads up to 1,024 tokens, which covers about 98% of documents, where bge-base reads only 512. |
 | `f2llm` | F2LLM-v2-0.6B (Apache-2.0; weights, data and code released; Qwen3 decoder) | Full fine-tune with last-token pooling and a **task instruction** on the query side. The instruction (generic or task-specific) is chosen zero-shot on dev. | The strongest open decoder embedder that fits a full fine-tune on one 24 GB L4. Its 1,024-token window covers whole documents. |
 
-The final stage fuses the models by RRF (k = 60, as in `run_baselines.py`). It considers every subset of {TF-IDF and the three selected models}, and the subset is chosen on dev.
+The final stage fuses the models by RRF (k = 60, as in the milestone baselines). It considers every subset of {TF-IDF and the three selected models}, and the subset is chosen on dev.
 
 ## Shared training recipe
 

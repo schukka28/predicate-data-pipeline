@@ -16,10 +16,10 @@ import argparse, json, os, re, sys, time, zipfile
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))   # repo root, for predx
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import evallib as E
 import ensemble as EN
-from predx.leakage import NAME_TOKEN, distinctive_tokens
+from leakage import NAME_TOKEN, distinctive_tokens
 
 TM_WORD = re.compile(r"([A-Za-z0-9][A-Za-z0-9\-]*)\s*[®™]")
 
@@ -34,7 +34,7 @@ def common_tokens(device_names, min_names=50):
 
 
 def brand_tokens(name, common):
-    """Rare (brand-like) words of a device name: predx distinctive tokens minus ordinary device vocabulary."""
+    """Rare (brand-like) words of a device name: distinctive tokens (leakage.py) minus ordinary device vocabulary."""
     return {t for t in distinctive_tokens(name or "") if t not in common}
 
 

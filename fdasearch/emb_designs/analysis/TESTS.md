@@ -42,7 +42,6 @@ under the same code share an intended use and technology type, so same-code devi
 | Method | Query | Searched | Score | Code |
 |---|---|---|---|---|
 | Product code + recency | subject's product code (no text) | earlier devices | same code first, then newest first | `pc_recency.py` |
-| Device-name search (dropped) | subject's `device_name` | earlier devices' `device_name` | TF-IDF word 1–2-grams, sublinear tf; ties newest first | `name_search.py` |
 | TF-IDF, full text | subject `query` | earlier devices' `text` | TF-IDF word 1–2-grams, sublinear tf, English stop words, min_df 2, max_df 0.5; cosine | `ensemble.py` / `runner.py` |
 | F2LLM-ft | `query` + task instruction | `text`, first 1,024 tokens | fine-tuned F2LLM-v2-0.6B, one vector per text (last token); cosine | `embed.py`, `ensemble.py` |
 | SPLADE-ft | `query` | `text`, 512-token windows max-pooled | fine-tuned sparse term weights over a 30k vocabulary; dot product | `embed.py`, `ensemble.py` |
@@ -268,8 +267,8 @@ memory) and loaded from the cache (`OUT/qrep/`). Outputs: `gs://coms4705-510k-da
 (SPLADE dev 76.8 vs 76.9, standard RRF dev 80.8 vs 80.9), the known gap between the training run (GPU) and the saved
 SPLADE vectors (CPU) described in the analysis README. Numbers: [`table_orig_check.md`](results/masked_table/table_orig_check.md).
 
-**Step 2 result: masked queries** ([`table_masked.md`](results/masked_table/table_masked.md), LaTeX in
-[`table_masked.tex`](results/masked_table/table_masked.tex), all metrics in `summary_masked.csv`).
+**Step 2 result: masked queries** ([`table_masked.md`](results/masked_table/table_masked.md);
+all metrics in `summary_masked.csv`; the final LaTeX table is Table 2 of the report).
 
 | System | pH@10 original, dev / test | pH@10 masked, dev / test | Other company masked, dev / test |
 |---|---|---|---|
@@ -296,9 +295,3 @@ matches Keyvan's notebook (PR #8) within 0.1: TF-IDF 71.7, Gemma 70.7 (70.8), st
 - The ensembles lose about 5 points and stay well ahead: the final system is 5.2 points above TF-IDF on masked test
   (5.7 on original queries) and 7.2 points above it on the other-company subset (67.1 vs 59.9).
 - Adding EmbeddingGemma to the tuned ensemble gains 0.8 on masked test and 0.1 on masked dev.
-
-## Dropped: device-name search
-
-[`name_search.py`](../name_search.py) searched earlier device names with the subject's own name (dev primary Hit@10 51.4).
-Dropped as a baseline: it only works when a company reuses its own brand name, and nobody new would type a brand they
-don't know. With only the generic FDA device type as the query it reaches 4.9 Hit@10.

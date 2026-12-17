@@ -36,7 +36,7 @@ def load_v2(data_dir):
     for r in q.itertuples(index=False):
         positives = [p for p in r.positives if p in kset]
         if not positives:
-            continue  # not retrievable (does not happen in v2; kept for parity with predx_dataset.load_dataset)
+            continue  # not retrievable (does not happen in v2; kept for parity with the original baseline evaluator)
         primary = r.primary if isinstance(r.primary, str) and r.primary in kset else None
         cited = set(positives)
         for extra in (r.predicates_all, r.references, cited_of.get(r.k)):
