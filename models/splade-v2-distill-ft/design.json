@@ -1,0 +1,6 @@
+{
+ "design": "splade",
+ "max_len": 512,
+ "flops_q": 0.001,
+ "flops_d": 0.001
+}

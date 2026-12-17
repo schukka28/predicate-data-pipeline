@@ -1,0 +1,10 @@
+{
+ "design": "nomic_li",
+ "max_len": 1024,
+ "li_dim": 128,
+ "prefix": {
+  "query": "search_query: ",
+  "doc": "search_document: "
+ },
+ "score": "(1 - w) * cos(mean-pooled) + w * MaxSim(li_head tokens)"
+}

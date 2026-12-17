@@ -1,0 +1,112 @@
+{
+ "design": "f2llm",
+ "base_model": "codefuse-ai/F2LLM-v2-0.6B",
+ "selected": {
+  "epoch": 2,
+  "knob": {},
+  "prim_hit10": 0.772,
+  "recall10": 0.7154
+ },
+ "selection_rule": "max dev primary Hit@10, then dev Recall@10, then fewer epochs, then the default option",
+ "train": {
+  "steps": 1496,
+  "epochs": [
+   {
+    "epoch": 1,
+    "steps": 748,
+    "mean_loss": 0.7014778367178963,
+    "path": "/opt/embrun/out/ckpt/f2llm/epoch-1",
+    "sec": 23635
+   },
+   {
+    "epoch": 2,
+    "steps": 748,
+    "mean_loss": 0.3078015201132406,
+    "path": "/opt/embrun/out/ckpt/f2llm/epoch-2",
+    "sec": 47298
+   }
+  ],
+  "seconds": 47298,
+  "final_mini_batch": 2,
+  "rows": 47836,
+  "epochs_planned": 2,
+  "epochs_trained": 2,
+  "finished": "2026-12-08 07:21:18",
+  "elapsed_h": 13.952
+ },
+ "smoke": {
+  "mini_batch": 2,
+  "sec_per_step": 31.655991315841675,
+  "rows": 47836,
+  "finished": "2026-12-07 18:12:56",
+  "elapsed_h": 0.813
+ },
+ "zero_shot": {
+  "knob": {
+   "prompt": "task"
+  },
+  "options": [
+   {
+    "knob": {
+     "prompt": "task"
+    },
+    "prim_hit10": 0.6841,
+    "recall10": 0.6172,
+    "order": 0
+   },
+   {
+    "knob": {
+     "prompt": "default"
+    },
+    "prim_hit10": 0.6825,
+    "recall10": 0.6169,
+    "order": 1
+   }
+  ],
+  "eval_seconds": 2546,
+  "gate": {
+   "recall10": 0.6172,
+   "floor": 0.4
+  },
+  "finished": "2026-12-07 18:09:37",
+  "elapsed_h": 0.757
+ },
+ "args": {
+  "data": "/opt/embrun/data",
+  "ref_metrics": "/opt/embrun/data/metrics.csv",
+  "models_dir": "/opt/embrun/models",
+  "out": "/opt/embrun/out",
+  "designs": "f2llm",
+  "epochs": 2,
+  "batch": 64,
+  "mini_batch": 2,
+  "wd": 0.01,
+  "warmup": 0.1,
+  "hard_negs": 1,
+  "neg_skip": 5,
+  "neg_pool": 30,
+  "seed": 4705,
+  "encode_batch": 64,
+  "gate_tol": 0.03,
+  "budget_hours": 22.0,
+  "reserve_hours": 0.0,
+  "stages": "all",
+  "mem_frac": 0.9,
+  "import_designs": "splade,nomic_li",
+  "import_dir": "/opt/embrun/import",
+  "import_tol": 0.005,
+  "cpu": false,
+  "require_gpu": true,
+  "limit_train": 0,
+  "limit_eval": 0,
+  "max_steps": 0,
+  "skip_gates": false,
+  "max_len": 0
+ },
+ "hyper": {
+  "max_len": 1024,
+  "lr": 1e-05,
+  "head_lr": 1e-05
+ },
+ "dataset": "fdasearch v2 (gs://.../v2/, built 2026-11-21)"
+}

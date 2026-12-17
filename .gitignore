@@ -1,8 +1,14 @@
-# data, outputs and secrets (never commit these)
-data/
-logs/
-.env
+# downloaded from the team bucket by models/download.sh (too large for git)
+data/embeddings/
+models/**/model.safetensors
+models/f2llm-v2-0.6b-ft/tokenizer.json
+models/embeddinggemma-300m-510k-ft/final/tokenizer.json
+# openFDA export, if you put it next to the data (data/v2/ works without it)
 *.zip
+
+# secrets, logs and local outputs
+.env
+logs/
 
 # python
 .venv/

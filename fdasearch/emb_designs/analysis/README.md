@@ -365,9 +365,9 @@ python ensemble.py search --data V2_DIR --emb EMB_DIR --models MODELS_DIR --fusi
 
 ## 11. Reproducing the numbers
 
-`V2` is a local copy of `gs://coms4705-510k-data-515500/v2/` (with `queries_masked.parquet` and
-`device-510k.json.zip`). `EMB` is a copy of `embeddings/{f2llm-v2-0.6b-ft, splade-v2-distill-ft, bge-base-primary-1ep,
-embeddinggemma-300m-510k-ft}/` and `MODELS` of the matching `models/` folders. Everything after training runs on CPU
+`V2` is the repository's [`data/v2/`](../../../data/README.md) (a copy of `gs://coms4705-510k-data-515500/v2/`).
+`EMB` is `data/embeddings/` and `MODELS` is [`models/`](../../../models/README.md), after
+`bash models/download.sh embeddings` and `bash models/download.sh weights`. Everything after training runs on CPU
 except the masked re-encoding, which takes hours for F2LLM on a CPU.
 
 | What | Command | Output |

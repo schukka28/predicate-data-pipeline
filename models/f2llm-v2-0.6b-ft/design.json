@@ -1,0 +1,6 @@
+{
+ "design": "f2llm",
+ "max_len": 1024,
+ "prompt": "Instruct: Given the 510(k) summary of a new medical device, retrieve the 510(k) summaries of earlier devices it could cite as predicates for substantial equivalence\nQuery: ",
+ "pooling": "last token (<|im_end|>)"
+}

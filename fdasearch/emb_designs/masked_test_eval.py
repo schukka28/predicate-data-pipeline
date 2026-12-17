@@ -151,7 +151,7 @@ def main():
 
     from masked_eval import applicants
     app = applicants(a.applicants or a.data)   # the folder holding openFDA's device-510k.json.zip
-    assert app, f"device-510k.json.zip not found in {a.applicants or a.data}"
+    assert app, f"no applicant names in {a.applicants or a.data} (device-510k.json.zip or corpus.parquet)"
     test["other_company"] = other_company(test.k, test.primary, app)
     wp = test[test.primary.notna()]
     unk = np.array(unknown_applicant(wp.k, wp.primary, app))

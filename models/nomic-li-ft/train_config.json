@@ -1,0 +1,112 @@
+{
+ "design": "nomic_li",
+ "base_model": "nomic-ai/nomic-embed-text-v1.5",
+ "selected": {
+  "epoch": 2,
+  "knob": {
+   "w": 0.25
+  },
+  "prim_hit10": 0.7678,
+  "recall10": 0.7086
+ },
+ "selection_rule": "max dev primary Hit@10, then dev Recall@10, then fewer epochs, then the default option",
+ "train": {
+  "steps": 2244,
+  "epochs": [
+   {
+    "epoch": 1,
+    "steps": 748,
+    "mean_loss": 2.391641685031952,
+    "path": "/opt/embrun/out/ckpt/nomic_li/epoch-1",
+    "sec": 8230
+   },
+   {
+    "epoch": 2,
+    "steps": 748,
+    "mean_loss": 1.2256259336509807,
+    "path": "/opt/embrun/out/ckpt/nomic_li/epoch-2",
+    "sec": 16450
+   },
+   {
+    "epoch": 3,
+    "steps": 748,
+    "mean_loss": 0.6866729344953509,
+    "path": "/opt/embrun/out/ckpt/nomic_li/epoch-3",
+    "sec": 24670
+   }
+  ],
+  "seconds": 24670,
+  "final_mini_batch": 32,
+  "rows": 47836,
+  "epochs_planned": 3,
+  "epochs_trained": 3,
+  "finished": "2026-12-06 03:00:30",
+  "elapsed_h": 9.118
+ },
+ "smoke": {
+  "mini_batch": 32,
+  "sec_per_step": 11.20842186609904,
+  "rows": 47836,
+  "finished": "2026-12-05 20:09:16",
+  "elapsed_h": 2.264
+ },
+ "zero_shot": {
+  "knob": {
+   "w": 0.0
+  },
+  "options": [
+   {
+    "knob": {
+     "w": 0.0
+    },
+    "prim_hit10": 0.6771,
+    "recall10": 0.6126,
+    "order": 0
+   }
+  ],
+  "eval_seconds": 490,
+  "gate": {
+   "recall10": -0.0032,
+   "hit1": -0.0029,
+   "hit10": -0.009,
+   "mrr": -0.0055,
+   "prim_hit10": -0.0029
+  },
+  "finished": "2026-12-05 20:08:09",
+  "elapsed_h": 2.246
+ },
+ "args": {
+  "data": "/opt/embrun/data",
+  "ref_metrics": "/opt/embrun/data/metrics.csv",
+  "models_dir": "/opt/embrun/models",
+  "out": "/opt/embrun/out",
+  "designs": "splade,nomic_li,f2llm",
+  "epochs": 3,
+  "batch": 64,
+  "mini_batch": 0,
+  "wd": 0.01,
+  "warmup": 0.1,
+  "hard_negs": 1,
+  "neg_skip": 5,
+  "neg_pool": 30,
+  "seed": 4705,
+  "encode_batch": 64,
+  "gate_tol": 0.03,
+  "budget_hours": 20.0,
+  "reserve_hours": 2.0,
+  "stages": "all",
+  "cpu": false,
+  "require_gpu": true,
+  "limit_train": 0,
+  "limit_eval": 0,
+  "max_steps": 0,
+  "skip_gates": false,
+  "max_len": 0
+ },
+ "hyper": {
+  "max_len": 1024,
+  "lr": 2e-05,
+  "head_lr": 0.0002
+ },
+ "dataset": "fdasearch v2 (gs://.../v2/, built 2026-11-21)"
+}

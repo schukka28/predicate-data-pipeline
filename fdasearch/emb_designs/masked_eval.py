@@ -58,12 +58,19 @@ def mask_brands(query, own_name, gold_names, common):
 
 
 def applicants(data_dir):
+    """K-number -> normalised applicant name, from openFDA's device-510k.json.zip in data_dir if present, otherwise from
+    corpus.parquet's `applicant` column (copied from that same export by build_dataset.py; identical names for every
+    corpus device, and every subject and primary predicate is in the corpus)."""
     path = os.path.join(data_dir, "device-510k.json.zip")
-    if not os.path.exists(path):
+    if os.path.exists(path):
+        with zipfile.ZipFile(path) as z:
+            name = next(n for n in z.namelist() if n.endswith(".json"))
+            recs = json.load(z.open(name))["results"]
+    elif os.path.exists(os.path.join(data_dir, "corpus.parquet")):
+        c = pd.read_parquet(os.path.join(data_dir, "corpus.parquet"), columns=["k", "applicant"])
+        recs = [{"k_number": k, "applicant": a} for k, a in zip(c.k, c.applicant)]
+    else:
         return None
-    with zipfile.ZipFile(path) as z:
-        name = next(n for n in z.namelist() if n.endswith(".json"))
-        recs = json.load(z.open(name))["results"]
 
     def norm(a):
         a = re.sub(r"[^a-z0-9 ]", " ", (a or "").lower())

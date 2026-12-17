@@ -62,7 +62,7 @@ def cmd_ranks(a):
     out["same_product_code"] = out.product_code == out.primary_product_code
     app = applicants(a.data)
     if app is None:
-        raise FileNotFoundError(f"{a.data}/device-510k.json.zip is needed for the company split")
+        raise FileNotFoundError(f"{a.data} needs device-510k.json.zip or corpus.parquet for the company split")
     out["applicant"] = [app.get(k, "") for k in out.k]
     out["primary_applicant"] = [app.get(p, "") if isinstance(p, str) else "" for p in out.primary]
     # same rule as masked_eval.py's same_applicant (unknown applicant counts as another company)

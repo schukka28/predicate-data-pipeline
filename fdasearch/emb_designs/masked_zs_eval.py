@@ -89,7 +89,7 @@ def main():
     assert set(q.k) <= set(mq.index), "masked file is missing queries"
     q["query_masked"] = q.k.map(mq["query"])
     from masked_eval import applicants
-    app = applicants(a.data); assert app, "device-510k.json.zip not found in --data"
+    app = applicants(a.data); assert app, "no applicant names in --data (device-510k.json.zip or corpus.parquet)"
     q["other_company"] = other_company(q.k, q.primary, app)
     checks["n"] = int(len(q)); checks["n_primary"] = int(q.primary.notna().sum())
     checks["unknown_applicant"] = int(np.sum(unknown_applicant(q.k[q.primary.notna()], q.primary[q.primary.notna()], app)))

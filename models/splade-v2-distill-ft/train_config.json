@@ -1,0 +1,117 @@
+{
+ "design": "splade",
+ "base_model": "opensearch-project/opensearch-neural-sparse-encoding-v2-distill",
+ "selected": {
+  "epoch": 3,
+  "knob": {
+   "chunk": false
+  },
+  "prim_hit10": 0.7686,
+  "recall10": 0.7014
+ },
+ "selection_rule": "max dev primary Hit@10, then dev Recall@10, then fewer epochs, then the default option",
+ "train": {
+  "steps": 2244,
+  "epochs": [
+   {
+    "epoch": 1,
+    "steps": 748,
+    "mean_loss": 1.1466290093360738,
+    "path": "/opt/embrun/out/ckpt/splade/epoch-1",
+    "sec": 1838
+   },
+   {
+    "epoch": 2,
+    "steps": 748,
+    "mean_loss": 0.6819908456368879,
+    "path": "/opt/embrun/out/ckpt/splade/epoch-2",
+    "sec": 3676
+   },
+   {
+    "epoch": 3,
+    "steps": 748,
+    "mean_loss": 0.5996352442326074,
+    "path": "/opt/embrun/out/ckpt/splade/epoch-3",
+    "sec": 5514
+   }
+  ],
+  "seconds": 5514,
+  "final_mini_batch": 32,
+  "rows": 47836,
+  "epochs_planned": 3,
+  "epochs_trained": 3,
+  "finished": "2026-12-05 19:36:06",
+  "elapsed_h": 1.711
+ },
+ "smoke": {
+  "mini_batch": 32,
+  "sec_per_step": 2.4561851024627686,
+  "rows": 47836,
+  "finished": "2026-12-05 18:04:10",
+  "elapsed_h": 0.179
+ },
+ "zero_shot": {
+  "knob": {
+   "chunk": false
+  },
+  "options": [
+   {
+    "knob": {
+     "chunk": true
+    },
+    "prim_hit10": 0.6841,
+    "recall10": 0.6167,
+    "order": 0
+   },
+   {
+    "knob": {
+     "chunk": false
+    },
+    "prim_hit10": 0.7237,
+    "recall10": 0.651,
+    "order": 1
+   }
+  ],
+  "eval_seconds": 452,
+  "gate": {
+   "recall10": 0.651,
+   "floor": 0.4
+  },
+  "finished": "2026-12-05 18:03:54",
+  "elapsed_h": 0.175
+ },
+ "args": {
+  "data": "/opt/embrun/data",
+  "ref_metrics": "/opt/embrun/data/metrics.csv",
+  "models_dir": "/opt/embrun/models",
+  "out": "/opt/embrun/out",
+  "designs": "splade,nomic_li,f2llm",
+  "epochs": 3,
+  "batch": 64,
+  "mini_batch": 0,
+  "wd": 0.01,
+  "warmup": 0.1,
+  "hard_negs": 1,
+  "neg_skip": 5,
+  "neg_pool": 30,
+  "seed": 4705,
+  "encode_batch": 64,
+  "gate_tol": 0.03,
+  "budget_hours": 20.0,
+  "reserve_hours": 2.0,
+  "stages": "all",
+  "cpu": false,
+  "require_gpu": true,
+  "limit_train": 0,
+  "limit_eval": 0,
+  "max_steps": 0,
+  "skip_gates": false,
+  "max_len": 0
+ },
+ "hyper": {
+  "max_len": 512,
+  "lr": 2e-05,
+  "head_lr": 2e-05
+ },
+ "dataset": "fdasearch v2 (gs://.../v2/, built 2026-11-21)"
+}

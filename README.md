@@ -19,6 +19,8 @@ fuse them with TF-IDF by weighted reciprocal rank fusion.
 ## Layout
 
 ```
+data/v2/                    the dataset and its splits (corpus, queries, masked queries)
+models/                     fine-tuned model configs; weights via models/download.sh
 docs/paper/final/           the report: report.pdf, main.tex, references.bib, Figure 2
 fdasearch/
   scripts/                  build the v2 dataset from openFDA metadata and summary PDFs (report §4.1)
@@ -37,9 +39,12 @@ number in the report to the script and result file it comes from, and lists the 
 
 ## Data and models
 
-The dataset (`v2/`), the fine-tuned models (`models/`), their corpus and query embeddings (`embeddings/`) and the run
-logs (`runs/`) are in the team bucket `gs://coms4705-510k-data-515500/`, not in git. Python dependencies for the
-training and evaluation code are pinned in [`fdasearch/emb_designs/requirements.txt`](fdasearch/emb_designs/requirements.txt).
+- [`data/v2/`](data/README.md): the dataset and its train / dev / test splits (corpus, queries, masked queries, hard negatives).
+- [`models/`](models/README.md): the fine-tuned models' configurations, tokenizers and training settings; the weights
+  (4.9 GB) and saved embeddings (7.1 GB) download from the team bucket with `bash models/download.sh weights|embeddings`.
+
+Python dependencies for the training and evaluation code are pinned in
+[`fdasearch/emb_designs/requirements.txt`](fdasearch/emb_designs/requirements.txt).
 
 The team's earlier `predx` extraction pipeline, the milestone notebooks and reports, and the bge-m3 fine-tuning runner
 are not part of the final experiments and were removed from the tree; they remain in the git history before this
